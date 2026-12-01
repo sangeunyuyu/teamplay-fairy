@@ -1187,8 +1187,8 @@ mode_options = ["파일 보내기 (Send)", "파일 받기 (Receive)"]
 
 # Migrate older session labels after the icon-free switch redesign.
 _mode_migration = {
-    "🚀 파일 보내기 (Send)": "파일 보내기 (Send)",
-    "📥 파일 받기 (Receive)": "파일 받기 (Receive)",
+    "파일 보내기 (Send)": "파일 보내기 (Send)",
+    "파일 받기 (Receive)": "파일 받기 (Receive)",
 }
 for _state_key in ("current_mode", "nav_mode"):
     if st.session_state.get(_state_key) in _mode_migration:
@@ -1227,7 +1227,7 @@ if st.session_state.pop("just_launched", False):
 st.markdown("""<div class="apple-header">
 <div class="logo-badge"><span class="logo-badge-dot"></span><span>Zero-Login Secure Transfer</span></div>
 <h1 class="brand-title">✦ JET SEND STAR</h1>
-<p class="brand-subtitle">우주처럼 빠르고 가벼운 1회용 무로그인 파일 전송<br>USB나 이메일 로그인 없이, <b>4자리 코드</b>나 <b>QR</b>로 발표 컴퓨터에서 즉시 다운로드하세요.</p>
+<p class="brand-subtitle">로그인없이 빠르게 파일을 전송할 수 있습니다.<br>보안 걱정없이 전송 후, <b>빠르게 파일을 파기할 수 있습니다.</p>
 </div>""", unsafe_allow_html=True)
 
 # ==========================================
@@ -2029,7 +2029,7 @@ with tab_wrapper:
 
                 st.markdown(f"""<div class="glass-card">
 <div style="text-align: center;">
-<span class="pill-badge pill-badge-success">✨ 우주 전송 준비 완료</span>
+<span class="pill-badge pill-badge-success">우주 전송 준비 완료</span>
 <h2 style="font-size: 1.6rem; margin: 0.8rem 0 0.3rem 0; color: #ffffff;">4자리 전송 코드 발급</h2>
 <p style="color: #94a3b8; font-size: 0.95rem; margin-bottom: 0.8rem;">수신자 컴퓨터에서 아래 4자리 코드를 입력하거나 스마트폰 QR로 즉시 다운로드하세요.</p>
 </div>
@@ -2146,7 +2146,7 @@ with tab_wrapper:
                     )
 
                     burn_choice = st.checkbox(
-                        "🔥 1회 다운로드 즉시 영구 파기 (공공장소 PC 보안 극대화)",
+                        "1회 다운로드 즉시 영구 파기 (공공장소 PC 보안 극대화)",
                         value=False,
                         help="수신자가 다운로드를 완료하는 즉시 서버와 DB에서 영구 삭제됩니다. 여러 파일은 ZIP 한 번에 받기만 지원돼요.",
                         key="burn_choice",
@@ -2155,9 +2155,9 @@ with tab_wrapper:
                     st.markdown("<br>", unsafe_allow_html=True)
 
                     launch_label = (
-                        "✦ 우주로 초고속 발사 (코드 & QR 생성)"
+                        "전송하기"
                         if len(uploaded_files) == 1
-                        else f"✦ 우주로 초고속 발사 ({len(uploaded_files)}개 파일 · 코드 & QR 생성)"
+                        else f"전송중 ({len(uploaded_files)}개 파일 · 코드 & QR 생성)"
                     )
                     if st.button(launch_label, use_container_width=True, key="btn_launch", disabled=over_limit):
                         with st.spinner("우주 전송 채널 암호화 및 4자리 코드 생성 중..."):
@@ -2216,7 +2216,7 @@ with tab_wrapper:
                     rem_m = rem_sec // 60
                     rem_s = rem_sec % 60
 
-                    burn_tag = "🔥 1회 다운로드 즉시 파기 파일" if burn else "⏳ 시간 만료 시 자동 파기"
+                    burn_tag = "1회 다운로드 즉시 파기 파일" if burn else "⏳ 시간 만료 시 자동 파기"
                     total_label = html.escape(format_size(transfer["total_size"]))
 
                     if n_files == 1:
@@ -2301,10 +2301,10 @@ with tab_wrapper:
                             st.session_state.burned_code = target_code
                             show_destruction_burst()
                             st.balloons()
-                            st.success("🎉 다운로드가 완료되었으며, 보안 설정에 따라 파일이 우주에서 즉시 파기되었습니다!")
+                            st.success("다운로드가 완료되었으며, 보안 설정에 따라 파일이 우주에서 즉시 파기되었습니다.")
                         else:
                             st.balloons()
-                            st.success("🎉 다운로드가 시작되었습니다! 성공적인 프레젠테이션 되세요.")
+                            st.success("다운로드가 시작되었습니다.")
 
                 elif st.session_state.get("burned_code") == target_code:
                     st.markdown("""<div class="glass-card" style="border-color: rgba(251, 146, 60, 0.4); text-align: center;">
