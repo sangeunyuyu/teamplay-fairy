@@ -1,6 +1,7 @@
 import streamlit as st
 import streamlit.components.v1 as components
 import sqlite3
+import random
 import time
 import io
 import json
@@ -31,14 +32,10 @@ DB_PATH = "jetsend.db"
 # ==========================================
 MAX_TOTAL_MB = 500
 MAX_TOTAL_BYTES = MAX_TOTAL_MB * 1024 * 1024
-_LAST_CLEANUP_TS = 0.0
 
 def _connect():
-    conn = sqlite3.connect(DB_PATH, timeout=15.0, isolation_level=None)
+    conn = sqlite3.connect(DB_PATH, timeout=10.0)
     conn.execute("PRAGMA foreign_keys = ON")
-    conn.execute("PRAGMA journal_mode = WAL")
-    conn.execute("PRAGMA synchronous = NORMAL")
-    conn.execute("PRAGMA temp_store = MEMORY")
     return conn
 
 def init_db():
@@ -68,6 +65,7 @@ def init_db():
     """)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_transfer_files_code ON transfer_files(code)")
 
+    # 이전 버전(단일 파일) 테이블이 남아 있으면 아직 유효한 전송만 옮기고 정리
     legacy = cursor.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='files'"
     ).fetchone()
@@ -77,7 +75,6 @@ def init_db():
             "burn_after_download, downloads_count FROM files WHERE expires_at >= ?",
             (time.time(),),
         ).fetchall()
-        conn.execute("BEGIN")
         for code, filename, filesize, filetype, data, created_at, expires_at, burn, dl in rows:
             cursor.execute(
                 "INSERT OR IGNORE INTO transfers (code, file_count, total_size, created_at, expires_at, "
@@ -90,24 +87,20 @@ def init_db():
                     (code, filename, filesize, filetype, data),
                 )
         cursor.execute("DROP TABLE files")
-        conn.execute("COMMIT")
+    conn.commit()
     conn.close()
 
-def cleanup_expired(force=False):
-    global _LAST_CLEANUP_TS
-    now = time.time()
-    if not force and (now - _LAST_CLEANUP_TS) < 15.0:
-        return
-    _LAST_CLEANUP_TS = now
+def cleanup_expired():
     try:
+        now = time.time()
         conn = _connect()
-        conn.execute("BEGIN")
-        conn.execute(
+        cursor = conn.cursor()
+        cursor.execute(
             "DELETE FROM transfer_files WHERE code IN (SELECT code FROM transfers WHERE expires_at < ?)",
             (now,),
         )
-        conn.execute("DELETE FROM transfers WHERE expires_at < ?", (now,))
-        conn.execute("COMMIT")
+        cursor.execute("DELETE FROM transfers WHERE expires_at < ?", (now,))
+        conn.commit()
         conn.close()
     except Exception:
         pass
@@ -123,37 +116,27 @@ def generate_unique_code():
     return secrets.choice(free)
 
 def save_transfer_to_db(code, uploaded_files, duration_minutes, burn=False):
-    """여러 개의 업로드 파일을 하나의 코드(전송 1건)로 빠르게 저장합니다."""
+    """여러 개의 업로드 파일을 하나의 코드(전송 1건)로 저장합니다."""
     cleanup_expired()
     now = time.time()
     expires_at = now + (duration_minutes * 60)
-
-    prepared = []
-    total_size = 0
-    for f in uploaded_files:
-        raw = f.getvalue()
-        sz = len(raw)
-        total_size += sz
-        prepared.append((code, f.name, sz, f.type or "application/octet-stream", raw))
-
+    total_size = sum(f.size for f in uploaded_files)
     conn = _connect()
     try:
-        conn.execute("BEGIN")
-        conn.execute(
+        cursor = conn.cursor()
+        cursor.execute(
             "INSERT INTO transfers (code, file_count, total_size, created_at, expires_at, "
             "burn_after_download, downloads_count) VALUES (?, ?, ?, ?, ?, ?, 0)",
-            (code, len(prepared), total_size, now, expires_at, 1 if burn else 0),
+            (code, len(uploaded_files), total_size, now, expires_at, 1 if burn else 0),
         )
-        conn.executemany(
-            "INSERT INTO transfer_files (code, filename, filesize, filetype, data) VALUES (?, ?, ?, ?, ?)",
-            prepared,
-        )
-        conn.execute("COMMIT")
+        for f in uploaded_files:
+            cursor.execute(
+                "INSERT INTO transfer_files (code, filename, filesize, filetype, data) VALUES (?, ?, ?, ?, ?)",
+                (code, f.name, f.size, f.type or "application/octet-stream", f.getvalue()),
+            )
+        conn.commit()
     except Exception:
-        try:
-            conn.execute("ROLLBACK")
-        except Exception:
-            pass
+        conn.rollback()
         raise
     finally:
         conn.close()
@@ -162,10 +145,10 @@ def save_transfer_to_db(code, uploaded_files, duration_minutes, burn=False):
 def delete_transfer_from_db(code):
     try:
         conn = _connect()
-        conn.execute("BEGIN")
-        conn.execute("DELETE FROM transfer_files WHERE code = ?", (code,))
-        conn.execute("DELETE FROM transfers WHERE code = ?", (code,))
-        conn.execute("COMMIT")
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM transfer_files WHERE code = ?", (code,))
+        cursor.execute("DELETE FROM transfers WHERE code = ?", (code,))
+        conn.commit()
         conn.close()
     except Exception:
         pass
@@ -175,7 +158,8 @@ def get_transfer_from_db(code):
     cleanup_expired()
     now = time.time()
     conn = _connect()
-    row = conn.execute(
+    cursor = conn.cursor()
+    row = cursor.execute(
         "SELECT code, file_count, total_size, created_at, expires_at, burn_after_download, downloads_count "
         "FROM transfers WHERE code = ?",
         (code,),
@@ -189,7 +173,7 @@ def get_transfer_from_db(code):
         return None
     files = [
         {"id": r[0], "filename": r[1], "filesize": r[2], "filetype": r[3]}
-        for r in conn.execute(
+        for r in cursor.execute(
             "SELECT id, filename, filesize, filetype FROM transfer_files WHERE code = ? ORDER BY id",
             (code,),
         )
@@ -226,17 +210,19 @@ def unique_archive_name(filename, used):
     return name
 
 def build_zip_bytes(code):
-    """전송 1건의 모든 파일을 ZIP 하나로 묶습니다 (단일 쿼리로 빠르게 생성)."""
+    """전송 1건의 모든 파일을 ZIP 하나로 묶습니다 (이미 압축된 파일이 많아 무압축 저장)."""
     buf = io.BytesIO()
     used = set()
     conn = _connect()
     try:
         entries = conn.execute(
-            "SELECT filename, data FROM transfer_files WHERE code = ? ORDER BY id", (code,)
+            "SELECT id, filename FROM transfer_files WHERE code = ? ORDER BY id", (code,)
         ).fetchall()
         with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as zf:
-            for filename, data in entries:
-                zf.writestr(unique_archive_name(filename, used), data)
+            for file_id, filename in entries:
+                row = conn.execute("SELECT data FROM transfer_files WHERE id = ?", (file_id,)).fetchone()
+                if row:
+                    zf.writestr(unique_archive_name(filename, used), row[0])
     finally:
         conn.close()
     return buf.getvalue()
@@ -244,15 +230,16 @@ def build_zip_bytes(code):
 def record_download_in_db(code):
     try:
         conn = _connect()
-        conn.execute("BEGIN")
-        row = conn.execute("SELECT burn_after_download FROM transfers WHERE code = ?", (code,)).fetchone()
+        cursor = conn.cursor()
+        cursor.execute("SELECT burn_after_download FROM transfers WHERE code = ?", (code,))
+        row = cursor.fetchone()
         if row:
             if bool(row[0]):
-                conn.execute("DELETE FROM transfer_files WHERE code = ?", (code,))
-                conn.execute("DELETE FROM transfers WHERE code = ?", (code,))
+                cursor.execute("DELETE FROM transfer_files WHERE code = ?", (code,))
+                cursor.execute("DELETE FROM transfers WHERE code = ?", (code,))
             else:
-                conn.execute("UPDATE transfers SET downloads_count = downloads_count + 1 WHERE code = ?", (code,))
-        conn.execute("COMMIT")
+                cursor.execute("UPDATE transfers SET downloads_count = downloads_count + 1 WHERE code = ?", (code,))
+            conn.commit()
         conn.close()
     except Exception:
         pass
@@ -355,6 +342,7 @@ def get_file_meta_info(filename):
         return "📁", "일반 파일", "#64748b"
 
 def show_destruction_burst():
+    """1회용 파일이 파기될 때 화면 전체에 폭발 연출을 재생합니다 (엔진은 상단 스크립트에서 주입)."""
     nonce = f"{time.time():.6f}"
     components.html("""
     <script>/* __NONCE__ */
@@ -370,6 +358,7 @@ def show_destruction_burst():
     """.replace("__NONCE__", nonce), height=0)
 
 def render_file_rows_html(files, max_rows=6):
+    """파일 목록을 한 줄 HTML 문자열로 만듭니다 (files: filename, filesize 키를 가진 dict 리스트)."""
     rows = []
     for f in files[:max_rows]:
         icon, _, _ = get_file_meta_info(f["filename"])
@@ -386,6 +375,7 @@ def render_file_rows_html(files, max_rows=6):
     return '<div class="file-list">' + "".join(rows) + '</div>'
 
 def get_zip_cached(code, created_at):
+    """같은 전송은 ZIP을 한 번만 만들어 세션에 재사용합니다 (세션당 1건만 보관)."""
     cache = st.session_state.get("_zip_cache")
     if cache and cache["key"] == (code, created_at):
         return cache["data"]
@@ -418,6 +408,7 @@ html, body, [class*="css"] {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", Roboto, Helvetica, Arial, sans-serif;
     color: #f8fafc !important;
 }
+/* Streamlit 기본 어두운 글자색 강제 덮어쓰기 */
 .stApp, .stApp p, .stApp span, .stApp label, .stApp div, .stMarkdown, [data-testid="stMarkdownContainer"] {
     color: #f8fafc !important;
 }
@@ -444,7 +435,6 @@ header[data-testid="stHeader"] {
     pointer-events: none;
     z-index: 0;
     overflow: hidden;
-    transform: translateZ(0);
 }
 
 .nebula-glow-1 {
@@ -455,9 +445,8 @@ header[data-testid="stHeader"] {
     left: -120px;
     background: radial-gradient(circle, rgba(99, 102, 241, 0.20) 0%, rgba(99, 102, 241, 0) 70%);
     border-radius: 50%;
-    filter: blur(55px);
-    animation: driftSlow 20s ease-in-out infinite alternate;
-    will-change: transform;
+    filter: blur(60px);
+    animation: driftSlow 18s ease-in-out infinite alternate;
 }
 
 .nebula-glow-2 {
@@ -468,9 +457,8 @@ header[data-testid="stHeader"] {
     right: -120px;
     background: radial-gradient(circle, rgba(168, 85, 247, 0.18) 0%, rgba(168, 85, 247, 0) 70%);
     border-radius: 50%;
-    filter: blur(65px);
-    animation: driftSlow 24s ease-in-out infinite alternate-reverse;
-    will-change: transform;
+    filter: blur(70px);
+    animation: driftSlow 22s ease-in-out infinite alternate-reverse;
 }
 
 .nebula-glow-3 {
@@ -482,13 +470,13 @@ header[data-testid="stHeader"] {
     transform: translate(-50%, -50%);
     background: radial-gradient(circle, rgba(56, 189, 248, 0.12) 0%, rgba(56, 189, 248, 0) 70%);
     border-radius: 50%;
-    filter: blur(70px);
+    filter: blur(80px);
 }
 
 @keyframes driftSlow {
     0% { transform: translate(0px, 0px) scale(1); }
-    50% { transform: translate(35px, 25px) scale(1.08); }
-    100% { transform: translate(-20px, 40px) scale(0.96); }
+    50% { transform: translate(40px, 30px) scale(1.1); }
+    100% { transform: translate(-20px, 50px) scale(0.95); }
 }
 
 .shooting-star-1, .shooting-star-2, .shooting-star-3 {
@@ -500,7 +488,6 @@ header[data-testid="stHeader"] {
     pointer-events: none;
     z-index: 0;
     opacity: 0;
-    will-change: transform, opacity;
 }
 
 .shooting-star-1 {
@@ -548,13 +535,12 @@ header[data-testid="stHeader"] {
     100% { transform: translate(-350px, 218px) rotate(-32deg); opacity: 0; }
 }
 
-/* 은하수 별: 천천히 조금씩 깜빡이는 다중 레이어 */
 .stars-overlay {
     position: fixed;
-    top: -15%;
-    left: -15%;
-    width: 130%;
-    height: 130%;
+    top: -30%;
+    left: -30%;
+    width: 160%;
+    height: 160%;
     pointer-events: none;
     z-index: 0;
     background-image:
@@ -574,40 +560,14 @@ header[data-testid="stHeader"] {
         radial-gradient(2px 2px at 1270px 170px, #ffffff, rgba(0,0,0,0)),
         radial-gradient(1.3px 1.3px at 1380px 250px, #e0e7ff, rgba(0,0,0,0));
     background-repeat: repeat;
-    background-size: 560px 460px;
-    animation: starsTwinkleSlow 7.5s ease-in-out infinite alternate;
-    will-change: opacity;
+    background-size: 550px 450px;
+    animation: starsTwinkle 4s ease-in-out infinite alternate;
 }
 
-.stars-overlay::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background-image:
-        radial-gradient(1.6px 1.6px at 65px 190px, #bae6fd, rgba(0,0,0,0)),
-        radial-gradient(1.4px 1.4px at 195px 45px, #ffffff, rgba(0,0,0,0)),
-        radial-gradient(2px 2px at 360px 230px, #ddd6fe, rgba(0,0,0,0)),
-        radial-gradient(1.2px 1.2px at 485px 155px, #ffffff, rgba(0,0,0,0)),
-        radial-gradient(1.7px 1.7px at 690px 60px, #fde68a, rgba(0,0,0,0)),
-        radial-gradient(1.3px 1.3px at 810px 245px, #ffffff, rgba(0,0,0,0)),
-        radial-gradient(1.9px 1.9px at 990px 115px, #bae6fd, rgba(0,0,0,0)),
-        radial-gradient(1.4px 1.4px at 1210px 280px, #ffffff, rgba(0,0,0,0));
-    background-repeat: repeat;
-    background-size: 620px 500px;
-    animation: starsTwinkleSlowAlt 10.5s ease-in-out infinite alternate;
-    will-change: opacity;
-}
-
-@keyframes starsTwinkleSlow {
-    0%   { opacity: 0.52; }
-    50%  { opacity: 0.86; }
-    100% { opacity: 0.58; }
-}
-
-@keyframes starsTwinkleSlowAlt {
-    0%   { opacity: 0.78; }
-    50%  { opacity: 0.36; }
-    100% { opacity: 0.72; }
+@keyframes starsTwinkle {
+    0% { opacity: 0.65; }
+    50% { opacity: 0.95; }
+    100% { opacity: 0.70; }
 }
 
 .main .block-container {
@@ -671,8 +631,8 @@ header[data-testid="stHeader"] {
 
 .glass-card {
     background: rgba(15, 23, 42, 0.65);
-    backdrop-filter: blur(24px) saturate(170%);
-    -webkit-backdrop-filter: blur(24px) saturate(170%);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
     border: 1px solid rgba(255, 255, 255, 0.12);
     border-radius: 24px;
     padding: 1.8rem;
@@ -801,11 +761,10 @@ div[data-testid="stTextInput"] input::placeholder {
 
 div[data-testid="stTextInput"]:has(input[aria-label="4자리 전송 코드 입력"]) div[data-baseweb="input"],
 div[data-testid="stTextInput"]:has(input[aria-label="4자리 전송 코드 입력"]) div[data-baseweb="base-input"] {
-    background: radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.08) 0%, rgba(15, 23, 42, 0.96) 75%) !important;
-    background-color: rgba(15, 23, 42, 0.96) !important;
+    background: rgba(15, 23, 42, 0.95) !important;
+    background-color: rgba(15, 23, 42, 0.95) !important;
     border: 2px solid rgba(56, 189, 248, 0.45) !important;
     border-radius: 18px !important;
-    overflow: hidden !important;
 }
 
 div[data-testid="stTextInput"] input[aria-label="4자리 전송 코드 입력"] {
@@ -820,34 +779,6 @@ div[data-testid="stTextInput"] input[aria-label="4자리 전송 코드 입력"] 
     -webkit-text-fill-color: #ffffff !important;
     caret-color: #38bdf8 !important;
     text-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
-    transform-origin: center center !important;
-    will-change: transform, opacity, filter !important;
-}
-
-/* 숫자 입력 시 중심으로 빨려 들어가는 중력 모션 */
-@keyframes jetPinGravityPull {
-    0% {
-        transform: scale(1.28) translateY(-4px);
-        opacity: 0.35;
-        filter: blur(4px);
-        text-shadow: 0 0 36px rgba(56, 189, 248, 1), 0 0 64px rgba(16, 185, 129, 0.85);
-    }
-    55% {
-        transform: scale(0.86) translateY(2px);
-        opacity: 1;
-        filter: blur(0.4px);
-        text-shadow: 0 0 28px rgba(56, 189, 248, 0.95), 0 0 46px rgba(168, 85, 247, 0.65);
-    }
-    100% {
-        transform: scale(1) translateY(0);
-        opacity: 1;
-        filter: blur(0);
-        text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
-    }
-}
-
-input[aria-label="4자리 전송 코드 입력"].jet-pin-gravity {
-    animation: jetPinGravityPull 0.32s cubic-bezier(0.22, 1.35, 0.36, 1) both !important;
 }
 
 div[data-testid="stCustomComponentV1"]:has(iframe[height="0"]),
@@ -889,6 +820,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.45) !important;
 }
 
+/* 좌우로 미끄러지는 스위치 손잡이 */
 .st-key-nav_mode div[data-baseweb="button-group"]::after {
     content: "" !important;
     display: block !important;
@@ -911,6 +843,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     pointer-events: none;
 }
 
+/* 위치 지정: DOM 상태(:has)가 기본, JS가 심어주는 data-jet-pos가 즉시 반응용 */
 .st-key-nav_mode div[data-baseweb="button-group"]:has(> button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"])::after {
     transform: translateX(calc(100% + 4px));
 }
@@ -974,6 +907,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     color: #e2e8f0 !important;
 }
 
+/* 활성 버튼의 배경은 손잡이가 대신 그려줌 */
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] {
     background: transparent !important;
     color: #ffffff !important;
@@ -983,6 +917,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 
+/* 포커스 링 / 기본 아웃라인 제거 (애플 스위치처럼 깔끔하게) */
 .st-key-nav_mode button:focus,
 .st-key-nav_mode button:focus-visible,
 .st-key-nav_mode div[data-baseweb="button-group"]:focus {
@@ -1026,6 +961,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     z-index: 100000;
 }
 
+/* 콘텐츠가 소용돌이치며 블랙홀 중심으로 빨려 들어감 */
 body.jet-fx-suck .apple-header,
 body.jet-fx-suck .st-key-tab_wrapper,
 body.jet-fx-suck .jet-send-footer {
@@ -1053,6 +989,7 @@ body.jet-fx-emerge .jet-send-footer {
     100% { transform: scale(1) rotate(0deg); opacity: 1; filter: none; }
 }
 
+/* 배경(별, 성운)도 함께 빨려 들어감 */
 body.jet-fx-suck .stars-overlay {
     animation: jetStarsSuck 0.85s cubic-bezier(0.55, 0.05, 0.9, 0.4) forwards !important;
 }
@@ -1216,6 +1153,7 @@ body.jet-fx-shake .jet-send-footer {
     box-shadow: 0 16px 40px -5px rgba(16, 185, 129, 0.7) !important;
 }
 
+/* 전송 취소 및 즉시 파기 버튼 — 위험 빨간색 */
 .st-key-btn_cancel_destroy button {
     background: linear-gradient(135deg, #dc2626 0%, #b91c1c 55%, #991b1b 100%) !important;
     border: 1px solid rgba(252, 165, 165, 0.55) !important;
@@ -1229,10 +1167,11 @@ body.jet-fx-shake .jet-send-footer {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%) !important;
 }
 
+/* 통합 드롭존: 하나의 글래스 박스에서 드래그 + 클릭 브라우즈 (Upload 버튼 숨김) */
 [data-testid="stFileUploader"] {
     background: rgba(15, 23, 42, 0.65) !important;
-    backdrop-filter: blur(24px) saturate(170%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(170%) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 24px !important;
     padding: 0.4rem !important;
@@ -1253,6 +1192,7 @@ body.jet-fx-shake .jet-send-footer {
 [data-testid="stFileUploader"]:hover {
     border-color: rgba(56, 189, 248, 0.45) !important;
     background: rgba(15, 23, 42, 0.78) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
 }
 [data-testid="stFileUploader"] section {
     border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
@@ -1271,6 +1211,7 @@ body.jet-fx-shake .jet-send-footer {
     border-color: rgba(56, 189, 248, 0.55) !important;
     background: rgba(56, 189, 248, 0.06) !important;
 }
+/* Upload 버튼 완전 숨김 — 박스 전체가 클릭으로 browse */
 [data-testid="stFileUploader"] button,
 [data-testid="stFileUploader"] [data-testid="stBaseButton-secondary"],
 [data-testid="stFileUploader"] [data-testid="baseButton-secondary"],
@@ -1294,6 +1235,7 @@ body.jet-fx-shake .jet-send-footer {
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 
+/* Desktop-matched mobile layout — PC와 동일한 색상/가독성 강제 */
 @media (max-width: 640px) {
     .main .block-container { max-width: 740px !important; padding: 1rem 1rem 2.5rem !important; }
     .apple-header { padding: 1rem .25rem; margin-bottom: 1rem; }
@@ -1303,6 +1245,7 @@ footer {visibility: hidden;}
     .st-key-nav_mode div[data-baseweb="button-group"] > button { min-height: 48px !important; padding: .6rem .35rem !important; font-size: .88rem !important; }
     .st-key-nav_mode div[data-baseweb="button-group"] > button p { font-size: .88rem !important; }
 
+    /* 모바일에서도 텍스트 색상 PC와 동일하게 강제 */
     html, body, [class*="css"], .stApp, p, span, label, div, h1, h2, h3, h4, h5, h6 {
         color: #f8fafc !important;
     }
@@ -1325,6 +1268,7 @@ footer {visibility: hidden;}
         color: #94a3b8 !important;
     }
 }
+
 </style>
 
 <div class="cosmic-nebula">
@@ -1345,6 +1289,7 @@ st.markdown(COSMIC_CSS, unsafe_allow_html=True)
 # ==========================================
 mode_options = ["파일 보내기 (Send)", "파일 받기 (Receive)"]
 
+# Migrate older session labels after the icon-free switch redesign.
 _mode_migration = {
     "파일 보내기 (Send)": "파일 보내기 (Send)",
     "파일 받기 (Receive)": "파일 받기 (Receive)",
@@ -1390,7 +1335,7 @@ st.markdown("""<div class="apple-header">
 </div>""", unsafe_allow_html=True)
 
 # ==========================================
-# Mode Selection (Switch Toggle)
+# Mode Selection (Segmented Control)
 # ==========================================
 def handle_mode_change():
     picked = st.session_state.get("nav_mode")
@@ -1410,7 +1355,7 @@ st.segmented_control(
 
 JET_FX_ENGINE = r"""function(window){
 "use strict";
-var VER = "v4";
+var VER = "v3";
 if (window.__jetFxVer === VER) { return; }
 window.__jetFxVer = VER;
 try { if (window.__jetSendGlobalObserver) { window.__jetSendGlobalObserver.disconnect(); } } catch (e) {}
@@ -1427,6 +1372,7 @@ var TAU = Math.PI * 2;
 var reduced = false;
 try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
 
+/* ---------- utils ---------- */
 function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function smooth(a, b, v) { var t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
@@ -1439,7 +1385,7 @@ function gauss() {
 }
 
 /* ==========================================================
-   1. BLACK HOLE + 중앙 갤럭시 빨려 들어가는 심연 모션
+   1. BLACK HOLE (canvas)
    ========================================================== */
 var overlay = null, bhCanvas = null, bhCtx = null;
 var BH = {
@@ -1478,7 +1424,7 @@ function bhResize() {
   BH.w = w; BH.h = h; BH.dpr = dpr;
   BH.cx = w / 2; BH.cy = h / 2;
   var vmin = Math.min(w, h);
-  BH.R = Math.min(0.26 * vmin, 240);
+  BH.R = Math.min(0.26 * vmin, 240);          /* 기존 블랙홀 크기 유지 */
   BH.Rmax = Math.hypot(w, h) / 2 * 1.04;
   bhCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -1493,6 +1439,7 @@ function armColor(t) {
   return [lerp(190, 176, v) | 0, lerp(210, 140, v) | 0, 255];
 }
 
+/* 나선 은하 텍스처 (한 번만 생성) */
 function buildGalaxyTexture() {
   var S = 1000;
   var c = document.createElement("canvas");
@@ -1607,83 +1554,6 @@ function bhStop() {
   if (overlay) overlay.classList.remove("active");
 }
 
-/* 블랙홀 중앙 검은 심연 안에서 은하가 멀리 빨려 들어가는 깊이 모션 */
-function drawDeepGalaxyAbyss(ctx, cx, cy, Reff, o, t, rot) {
-  if (Reff < 8 || o < 0.02) return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(cx, cy, Reff * 0.995, 0, TAU);
-  ctx.clip();
-
-  /* 바깥 테두리는 칠흑 같고 안쪽으로 갈수록 원거리 은하 소용돌이/별빛이 심연 깊숙이 빨려 들어감 */
-  var abyssGrad = ctx.createRadialGradient(cx, cy, Reff * 0.88, cx, cy, 0);
-  abyssGrad.addColorStop(0, "rgba(0, 0, 0, 0.99)");
-  abyssGrad.addColorStop(0.45, "rgba(7, 10, 26, " + (0.94 * o).toFixed(3) + ")");
-  abyssGrad.addColorStop(0.78, "rgba(56, 38, 110, " + (0.42 * o).toFixed(3) + ")");
-  abyssGrad.addColorStop(1, "rgba(147, 197, 253, " + (0.24 * o).toFixed(3) + ")");
-  ctx.fillStyle = abyssGrad;
-  ctx.fillRect(cx - Reff, cy - Reff, Reff * 2, Reff * 2);
-
-  /* 안쪽으로 수축하며 회전하는 원거리 갤럭시 나선 암 (4가닥) */
-  ctx.globalCompositeOperation = "lighter";
-  var arms = 4, rings = 6, arm, rIdx, phase, depthT, rad, ang, sx, sy, alpha;
-  for (arm = 0; arm < arms; arm++) {
-    ctx.beginPath();
-    var started = false;
-    for (rIdx = 0; rIdx <= 24; rIdx++) {
-      var u = rIdx / 24; /* 0 = 안쪽 심연 끝, 1 = 지평선 안쪽 경계 */
-      var suckWave = (u - (t * 0.55) % 1 + 1) % 1;
-      var rr = Reff * (0.04 + 0.92 * Math.pow(u, 0.85));
-      var swirl = rot * 1.85 + arm * (TAU / arms) - 3.4 * Math.log(1 + 3.2 * (1 - u)) + Math.sin(t * 2.2) * 0.15;
-      var px = cx + Math.cos(swirl) * rr;
-      var py = cy + Math.sin(swirl) * rr;
-      if (!started) { ctx.moveTo(px, py); started = true; }
-      else { ctx.lineTo(px, py); }
-    }
-    ctx.strokeStyle = (arm % 2 === 0)
-      ? "rgba(147, 197, 253, " + (0.14 * o).toFixed(3) + ")"
-      : "rgba(196, 181, 253, " + (0.12 * o).toFixed(3) + ")";
-    ctx.lineWidth = Math.max(1, Reff * 0.012);
-    ctx.stroke();
-  }
-
-  /* 중앙 검은 구멍 속으로 멀어지며 빨려 들어가는 작은 은하 별/꼬리 */
-  for (rIdx = 0; rIdx < rings; rIdx++) {
-    phase = ((t * 0.42 + rIdx / rings) % 1);
-    /* phase 0 -> 지평선 근처, phase 1 -> 아득한 중심 심연으로 빨려 들어감 */
-    depthT = 1 - phase;
-    rad = Reff * (0.03 + 0.90 * Math.pow(depthT, 1.25));
-    for (arm = 0; arm < arms; arm++) {
-      ang = rot * 2.2 + arm * (TAU / arms) + phase * 2.6 - depthT * 2.1;
-      sx = cx + Math.cos(ang) * rad;
-      sy = cy + Math.sin(ang) * rad;
-      var tailAng = ang + 0.55;
-      var tailLen = Reff * (0.03 + 0.09 * depthT);
-      alpha = Math.sin(Math.PI * phase) * 0.55 * o;
-      if (alpha > 0.02) {
-        ctx.strokeStyle = "rgba(219, 234, 254, " + alpha.toFixed(3) + ")";
-        ctx.lineWidth = Math.max(0.8, Reff * 0.011 * depthT);
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + Math.cos(tailAng) * tailLen, sy + Math.sin(tailAng) * tailLen);
-        ctx.stroke();
-      }
-    }
-  }
-
-  /* 가장 깊은 중심점: 아득히 멀어진 코어 글로우 */
-  var coreGlow = ctx.createRadialGradient(cx, cy, 0, cx, cy, Reff * 0.22);
-  coreGlow.addColorStop(0, "rgba(224, 242, 254, " + (0.28 * o).toFixed(3) + ")");
-  coreGlow.addColorStop(0.5, "rgba(129, 140, 248, " + (0.12 * o).toFixed(3) + ")");
-  coreGlow.addColorStop(1, "rgba(0, 0, 0, 0)");
-  ctx.fillStyle = coreGlow;
-  ctx.beginPath();
-  ctx.arc(cx, cy, Reff * 0.22, 0, TAU);
-  ctx.fill();
-
-  ctx.restore();
-}
-
 function bhFrame(ts) {
   if (!BH.active) return;
   var dt = clamp((ts - BH.last) / 1000, 0.001, 0.034);
@@ -1708,6 +1578,7 @@ function bhFrame(ts) {
   ctx.globalCompositeOperation = "source-over";
   ctx.globalAlpha = 1;
 
+  /* (1) 어두운 심연: 중심일수록 어둡게, 가장자리는 배경이 보이게 */
   var ab = ctx.createRadialGradient(cx, cy, 0, cx, cy, BH.Rmax);
   ab.addColorStop(0, "rgba(0,0,0," + (0.97 * o).toFixed(3) + ")");
   ab.addColorStop(0.30, "rgba(1,3,12," + (0.88 * o).toFixed(3) + ")");
@@ -1716,6 +1587,7 @@ function bhFrame(ts) {
   ctx.fillStyle = ab;
   ctx.fillRect(0, 0, w, h);
 
+  /* (2) 은하수 소용돌이: 두 겹이 번갈아 안쪽으로 줌인되며 회전 */
   ctx.globalCompositeOperation = "lighter";
   if (!BH.tex) BH.tex = buildGalaxyTexture();
   var li, ph, sc, al, size;
@@ -1733,12 +1605,14 @@ function bhFrame(ts) {
   }
   ctx.globalAlpha = 1;
 
+  /* (3) 빨려드는 별/먼지 입자 (배경 별 + 은하 입자) */
   ctx.lineCap = "round";
   var tau = 0.038 + 0.03 * speed;
   var parts = BH.parts, i, p, k, vr, wv, rb, an, x0, y0, x1, y1, near, edge, tw, a2, cr, cg, cb;
   for (i = 0; i < parts.length; i++) {
     p = parts[i];
     k = Math.max(p.r / R, 0.25);
+    /* 가운데로 더 강하게 빨려 들어가는 갤럭시 흡입감 */
     vr = (0.55 + 3.9 / Math.pow(k, 1.72)) * R * gain;
     wv = (0.55 + 4.2 / Math.pow(k, 1.55)) * gain;
     p.r -= vr * dt;
@@ -1762,6 +1636,7 @@ function bhFrame(ts) {
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
   }
 
+  /* (4) 사건의 지평선 주변 뜨거운 강착 빛 */
   var gg = ctx.createRadialGradient(cx, cy, Reff * 0.96, cx, cy, Reff * 1.9);
   gg.addColorStop(0, "rgba(255,238,205," + (0.85 * o).toFixed(3) + ")");
   gg.addColorStop(0.10, "rgba(255,176,96," + (0.5 * o).toFixed(3) + ")");
@@ -1771,6 +1646,7 @@ function bhFrame(ts) {
   ctx.fillStyle = gg;
   ctx.beginPath(); ctx.arc(cx, cy, Reff * 1.9, 0, TAU); ctx.fill();
 
+  /* (5) 도플러 광자 고리 */
   ctx.globalCompositeOperation = "source-over";
   if (ctx.createConicGradient) {
     var cgd = ctx.createConicGradient(BH.ring, cx, cy);
@@ -1789,11 +1665,11 @@ function bhFrame(ts) {
   ctx.beginPath(); ctx.arc(cx, cy, Reff * 1.012, 0, TAU); ctx.stroke();
   ctx.shadowBlur = 0;
 
-  /* 사건의 지평선 베이스 + 중앙 갤럭시 빨려 들어가는 깊이 모션 */
+  /* (6) 사건의 지평선 (완전한 검정) */
   ctx.fillStyle = "#000";
   ctx.beginPath(); ctx.arc(cx, cy, Reff, 0, TAU); ctx.fill();
-  drawDeepGalaxyAbyss(ctx, cx, cy, Reff, o, BH.t, BH.rot);
 
+  /* (7) 닫힐 때 섬광 */
   if (BH.flash > 0.01) {
     ctx.globalCompositeOperation = "lighter";
     var fr = BH.Rmax * 0.55;
@@ -2084,13 +1960,16 @@ function onNavClick(e) {
   FX.prevPanel = currentPanel();
   FX.pendingPos = idx;
 
+  /* 스위치 손잡이는 즉시 부드럽게 이동 */
   g.setAttribute("data-jet-pos", String(idx));
 
+  /* 콘텐츠와 배경이 블랙홀 중심으로 빨려 들어감 */
   prepOrigins();
   document.body.classList.remove("jet-fx-emerge");
   void document.body.offsetWidth;
   document.body.classList.add("jet-fx-suck");
 
+  /* 스위치가 먼저 움직이는 게 보이도록 블랙홀은 살짝 늦게 열림 */
   setTimeout(startBH, 150);
 
   clearTimeout(FX.failTimer);
@@ -2113,74 +1992,43 @@ function bindNav() {
   g.addEventListener("click", onNavClick, true);
 }
 
-/* ---------- 4자리 코드: 오직 숫자만 허용 + 입력 시 중력 빨림 모션 + 자동 조회 ---------- */
+/* ---------- 4자리 코드 자동 조회 + 자리 입력 시 중력 빨림 효과 ---------- */
 function triggerEnter(input) {
   var init = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
   input.dispatchEvent(new KeyboardEvent("keydown", init));
   input.dispatchEvent(new KeyboardEvent("keypress", init));
   input.dispatchEvent(new KeyboardEvent("keyup", init));
 }
-
-function setNativeValue(el, val) {
-  var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-  setter.call(el, val);
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-}
-
 function pinGravityPulse(input) {
-  if (!input || reduced) return;
-  input.classList.remove("jet-pin-gravity");
-  void input.offsetWidth;
-  input.classList.add("jet-pin-gravity");
-  clearTimeout(input._pinTimer);
-  input._pinTimer = setTimeout(function () {
-    input.classList.remove("jet-pin-gravity");
-  }, 340);
+  /* 숫자가 한 자리 입력될 때마다 중심으로 빨려 들어가는 듯한 스케일 펄스 */
+  if (!input) return;
+  input.style.transition = "transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), text-shadow 0.18s ease";
+  input.style.transform = "scale(0.88)";
+  input.style.textShadow = "0 0 28px rgba(56, 189, 248, 0.95), 0 0 48px rgba(16, 185, 129, 0.55)";
+  setTimeout(function () {
+    input.style.transform = "scale(1.04)";
+    setTimeout(function () {
+      input.style.transform = "scale(1)";
+      input.style.textShadow = "0 0 14px rgba(56, 189, 248, 0.45)";
+    }, 90);
+  }, 70);
 }
-
 function bindPin() {
   var input = document.querySelector('input[aria-label="4자리 전송 코드 입력"]');
-  if (!input) return;
-  input.setAttribute("inputmode", "numeric");
-  input.setAttribute("pattern", "[0-9]*");
-
-  if (input.dataset.autoSubmitBound === "1") return;
+  if (!input || input.dataset.autoSubmitBound === "1") return;
   input.dataset.autoSubmitBound = "1";
-
-  var prevDigits = (input.value || "").replace(/\D/g, "").slice(0, 4);
-
-  input.addEventListener("keydown", function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    var allowed = [
-      "Backspace", "Delete", "Tab", "Escape", "Enter",
-      "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"
-    ];
-    if (allowed.indexOf(e.key) !== -1) return;
-    if (!/^[0-9]$/.test(e.key)) {
-      e.preventDefault();
-    }
-  });
-
+  var prevLen = (input.value || "").length;
   input.addEventListener("input", function () {
-    var raw = input.value || "";
-    var digitsOnly = raw.replace(/\D/g, "").slice(0, 4);
-    if (raw !== digitsOnly) {
-      setNativeValue(input, digitsOnly);
-      return;
-    }
-
-    if (digitsOnly.length > prevDigits.length) {
+    var val = (input.value || "").trim();
+    var len = val.length;
+    if (len > prevLen && len <= 4) {
       pinGravityPulse(input);
     }
-    prevDigits = digitsOnly;
-
-    if (digitsOnly.length < 4) {
-      input.dataset.lastAutoSubmitted = "";
-      return;
-    }
-    if (/^\d{4}$/.test(digitsOnly) && input.dataset.lastAutoSubmitted !== digitsOnly) {
-      input.dataset.lastAutoSubmitted = digitsOnly;
-      setTimeout(function () { triggerEnter(input); }, 35);
+    prevLen = len;
+    if (val.length < 4) { input.dataset.lastAutoSubmitted = ""; return; }
+    if (/^\d{4}$/.test(val) && input.dataset.lastAutoSubmitted !== val) {
+      input.dataset.lastAutoSubmitted = val;
+      setTimeout(function () { triggerEnter(input); }, 30);
     }
   });
 }
@@ -2194,6 +2042,7 @@ document.addEventListener("click", function (e) {
   blastPanel();
 }, true);
 
+/* ---------- DOM 변화 감지 ---------- */
 function onDomUpdate() {
   bindNav();
   syncSwitch();
@@ -2201,6 +2050,7 @@ function onDomUpdate() {
   if (FX.waiting && FX.sent) {
     var nowPanel = currentPanel();
     if (nowPanel && nowPanel !== FX.prevPanel) {
+      /* 새 패널이 그려졌으면 블랙홀에서 튀어나오기 */
       setTimeout(function () { if (FX.waiting) finishTransition(); }, 60);
     }
   }
@@ -2223,7 +2073,7 @@ onDomUpdate();
 
 _FX_BOOT = """<script>
 (function () {
-  var p = window.parent, d = p.document, VER = "v4";
+  var p = window.parent, d = p.document, VER = "v3";
   var ENGINE = __ENGINE__;
   if (p.__jetFxVer === VER) { if (p.__jetFx && p.__jetFx.kick) { p.__jetFx.kick(); } return; }
   try {
@@ -2348,6 +2198,7 @@ with tab_wrapper:
                             help="입력 후 Enter를 누르면 QR 코드와 다이렉트 링크가 해당 주소로 즉시 재생성됩니다.",
                         )
 
+                    # 폭발 연출은 버튼 클릭 순간 JS가 바로 재생합니다 (엔진: __jetFx)
                     st.markdown("<br>", unsafe_allow_html=True)
                     if st.button("🗑️ 전송 취소 및 즉시 파기", use_container_width=True, key="btn_cancel_destroy"):
                         delete_transfer_from_db(active_code)
@@ -2363,6 +2214,7 @@ with tab_wrapper:
                     st.rerun()
 
             else:
+                # 하나의 통합 드롭존: 드래그 & 클릭 브라우즈
                 st.markdown(
                     f"""<div style="margin-bottom: 0.35rem;">
 <div style="font-size: 1.15rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">📤 파일을 여기에 놓으세요</div>
@@ -2462,6 +2314,7 @@ with tab_wrapper:
     # ==========================================
     elif st.session_state.current_mode == "파일 받기 (Receive)":
         with st.container(key="receive_panel"):
+            # 4자리 코드 입력 박스 하나만 표시
             if "receive_code_input" not in st.session_state:
                 st.session_state.receive_code_input = url_code if url_code else ""
 
@@ -2469,7 +2322,7 @@ with tab_wrapper:
                 "4자리 전송 코드 입력",
                 max_chars=4,
                 placeholder="----",
-                help="숫자 4자리만 입력할 수 있으며 자동으로 조회됩니다",
+                help="숫자 4자리를 입력하면 자동으로 조회됩니다",
                 key="receive_code_input",
             )
 
