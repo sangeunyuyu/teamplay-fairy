@@ -5,6 +5,8 @@ import time
 import io
 import os
 import socket
+import ipaddress
+from urllib.parse import urlparse
 import qrcode
 from datetime import datetime
 
@@ -149,6 +151,61 @@ def get_local_ip():
         return ip
     except Exception:
         return 'localhost'
+
+def is_local_or_private_host(host):
+    if not host:
+        return True
+    lowered = host.lower()
+    if lowered in ('localhost', '127.0.0.1', '::1', '0.0.0.0'):
+        return True
+    try:
+        ip_obj = ipaddress.ip_address(host)
+        return ip_obj.is_private or ip_obj.is_loopback or ip_obj.is_link_local
+    except ValueError:
+        return False
+
+def get_app_base_url():
+    """Return (base_url, is_public) using the current browser request URL or headers."""
+    try:
+        ctx_url = getattr(st.context, "url", None)
+        if ctx_url:
+            parsed = urlparse(ctx_url)
+            host = parsed.hostname or ""
+            base = f"{parsed.scheme}://{parsed.netloc}{parsed.path}".rstrip("/")
+            if not is_local_or_private_host(host):
+                return base, True
+            if host in ("localhost", "127.0.0.1", "::1"):
+                local_ip = get_local_ip()
+                if local_ip != "localhost":
+                    port = parsed.port or 8501
+                    return f"{parsed.scheme}://{local_ip}:{port}", False
+            return base, False
+    except Exception:
+        pass
+
+    try:
+        headers = getattr(st.context, "headers", {}) or {}
+        host_header = headers.get("X-Forwarded-Host") or headers.get("Host") or ""
+        if host_header:
+            host_only = host_header.split(",")[0].strip()
+            hostname = host_only.split(":")[0]
+            proto = headers.get("X-Forwarded-Proto") or (
+                "http" if is_local_or_private_host(hostname) else "https"
+            )
+            proto = proto.split(",")[0].strip()
+            if not is_local_or_private_host(hostname):
+                return f"{proto}://{host_only}".rstrip("/"), True
+            if hostname in ("localhost", "127.0.0.1"):
+                port = host_only.split(":")[1] if ":" in host_only else "8501"
+                local_ip = get_local_ip()
+                if local_ip != "localhost":
+                    return f"{proto}://{local_ip}:{port}", False
+            return f"{proto}://{host_only}".rstrip("/"), False
+    except Exception:
+        pass
+
+    local_ip = get_local_ip()
+    return f"http://{local_ip}:8501", False
 
 def format_size(bytes_size):
     if bytes_size is None or bytes_size < 0:
@@ -693,8 +750,18 @@ if st.session_state.current_mode == "🚀 파일 보내기 (Send)":
         rem_sec = remaining_seconds % 60
         
         icon, cat_name, _ = get_file_meta_info(meta["filename"])
-        local_ip = get_local_ip()
-        transfer_url = f"http://{local_ip}:8501/?code={active_code}"
+        detected_base_url, is_public_url = get_app_base_url()
+        custom_base = st.session_state.get("custom_base_url", "").strip().rstrip("/")
+        if custom_base:
+            if not custom_base.startswith(("http://", "https://")):
+                custom_base = f"https://{custom_base}"
+            active_base_url = custom_base
+            custom_host = urlparse(custom_base).hostname or ""
+            is_public_url = not is_local_or_private_host(custom_host)
+        else:
+            active_base_url = detected_base_url
+
+        transfer_url = f"{active_base_url}/?code={active_code}"
         qr_bytes = generate_qr_image(transfer_url)
         
         st.markdown(f"""
@@ -755,7 +822,22 @@ if st.session_state.current_mode == "🚀 파일 보내기 (Send)":
             </div>
             """, unsafe_allow_html=True)
             st.code(transfer_url, language="bash")
-            st.caption(f"로컬 테스트 링크: http://localhost:8501/?code={active_code}")
+            if is_public_url:
+                st.caption("🌐 공개 인터넷 주소가 적용되어 외부 모바일/PC에서도 QR 스캔으로 바로 접속할 수 있습니다.")
+            else:
+                st.warning(
+                    "⚠️ 현재 **로컬 전용 주소**입니다. 스마트폰(LTE/5G)이나 외부 네트워크에서는 '인터넷 없음/연결 불가'가 뜰 수 있습니다. "
+                    "외부에서 QR로 받으려면 인터넷에 배포(Streamlit Cloud 등)된 주소로 접속하거나 아래에서 공개 URL을 입력해 주세요."
+                )
+                st.caption(f"로컬 PC 테스트 링크: http://localhost:8501/?code={active_code}")
+
+            with st.expander("🌐 QR / 다이렉트 링크 도메인 직접 변경 (선택)", expanded=False):
+                st.text_input(
+                    "공개 배포 URL 입력 (예: https://your-app.streamlit.app)",
+                    key="custom_base_url",
+                    placeholder="https://teamplay-fairy.streamlit.app",
+                    help="입력 후 Enter를 누르면 QR 코드와 다이렉트 링크가 해당 주소로 즉시 재생성됩니다.",
+                )
             
             st.markdown("<br>", unsafe_allow_html=True)
             if st.button("🗑️ 전송 취소 및 즉시 파기", use_container_width=True):
