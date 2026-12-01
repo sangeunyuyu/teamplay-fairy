@@ -2090,8 +2090,8 @@ with tab_wrapper:
 
             else:
                 st.markdown(f"""<div class="glass-card">
-<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📤 보낼 파일 선택</h3>
-<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">PPT, PDF, 압축파일, 이미지 등 어떤 파일이든 <b>여러 개를 한꺼번에</b> 드래그하세요. (합계 최대 {MAX_TOTAL_MB}MB)</p>
+<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📤 Drop Here</h3>
+<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">어떤 파일이든<b>여러 개를 한꺼번에</b> 드래그하세요. (최대 {MAX_TOTAL_MB}MB)</p>
 </div>""", unsafe_allow_html=True)
 
                 uploaded_files = st.file_uploader(
@@ -2134,10 +2134,10 @@ with tab_wrapper:
                         "보관 유효 시간",
                         options=[10, 5, 30, 60],
                         format_func=lambda x: {
-                            5: "⚡ 5분 (초단기 보안 전송)",
-                            10: "⭐ 10분 (발표 시작 전 권장)",
-                            30: "⏱️ 30분 (강의 / 세미나용)",
-                            60: "⏳ 1시간 (장시간 회의)",
+                            5: "⚡ 5분",
+                            10: "⭐ 10분",
+                            30: "⏱️ 30분",
+                            60: "⏳ 1시간",
                         }[x],
                         index=0,
                         horizontal=True,
@@ -2146,7 +2146,7 @@ with tab_wrapper:
                     )
 
                     burn_choice = st.checkbox(
-                        "1회 다운로드 즉시 영구 파기 (공공장소 PC 보안 극대화)",
+                        "1회 다운로드 시 즉시 파기 (공공장소, PC방 등)",
                         value=False,
                         help="수신자가 다운로드를 완료하는 즉시 서버와 DB에서 영구 삭제됩니다. 여러 파일은 ZIP 한 번에 받기만 지원돼요.",
                         key="burn_choice",
@@ -2186,8 +2186,8 @@ with tab_wrapper:
     elif st.session_state.current_mode == "파일 받기 (Receive)":
         with st.container(key="receive_panel"):
             st.markdown("""<div class="glass-card">
-<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📥 파일 수신 (로그인 없음)</h3>
-<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">전송자가 알려준 <b>4자리 숫자 코드</b>를 입력하여 즉시 안전하게 다운로드하세요.</p>
+<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">💣 4자리 코드로 파일을 받을 수 있습니다.</h3>
+<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">전송자가 알려준 <b>4자리 숫자 코드</b>를 입력하여 즉시 다운로드하세요.</p>
 </div>""", unsafe_allow_html=True)
 
             if "receive_code_input" not in st.session_state:
