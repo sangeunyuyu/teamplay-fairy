@@ -406,7 +406,14 @@ COSMIC_CSS = """<style>
 
 html, body, [class*="css"] {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Plus Jakarta Sans", Roboto, Helvetica, Arial, sans-serif;
-    color: #f8fafc;
+    color: #f8fafc !important;
+}
+/* Streamlit 기본 어두운 글자색 강제 덮어쓰기 */
+.stApp, .stApp p, .stApp span, .stApp label, .stApp div, .stMarkdown, [data-testid="stMarkdownContainer"] {
+    color: #f8fafc !important;
+}
+.stApp p, [data-testid="stMarkdownContainer"] p {
+    color: #94a3b8 !important;
 }
 
 .stApp {
@@ -824,11 +831,11 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     left: 5px;
     width: calc((100% - 14px) / 2);
     border-radius: 999px;
-    background: linear-gradient(135deg, #0a84ff 0%, #2563eb 55%, #4f46e5 100%);
-    border: 1px solid rgba(186, 230, 253, 0.6);
+    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
+    border: 1px solid rgba(167, 243, 208, 0.55);
     box-shadow:
-        0 4px 22px rgba(10, 132, 255, 0.55),
-        0 0 16px rgba(56, 189, 248, 0.32),
+        0 4px 22px rgba(16, 185, 129, 0.55),
+        0 0 16px rgba(52, 211, 153, 0.35),
         inset 0 1px 0 rgba(255, 255, 255, 0.45);
     transform: translateX(0);
     transition: transform 0.55s cubic-bezier(0.34, 1.32, 0.5, 1);
@@ -1160,14 +1167,14 @@ body.jet-fx-shake .jet-send-footer {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%) !important;
 }
 
-/* 통합 드롭존: 하나의 글래스 박스에서 드래그 + 클릭 브라우즈 */
+/* 통합 드롭존: 하나의 글래스 박스에서 드래그 + 클릭 브라우즈 (Upload 버튼 숨김) */
 [data-testid="stFileUploader"] {
     background: rgba(15, 23, 42, 0.65) !important;
     backdrop-filter: blur(28px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 24px !important;
-    padding: 1.6rem 1.4rem !important;
+    padding: 0.4rem !important;
     transition: all 0.25s ease !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     position: relative;
@@ -1180,6 +1187,7 @@ body.jet-fx-shake .jet-send-footer {
     height: 1px;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
     pointer-events: none;
+    z-index: 2;
 }
 [data-testid="stFileUploader"]:hover {
     border-color: rgba(56, 189, 248, 0.45) !important;
@@ -1188,35 +1196,77 @@ body.jet-fx-shake .jet-send-footer {
 }
 [data-testid="stFileUploader"] section {
     border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
-    border-radius: 16px !important;
+    border-radius: 18px !important;
     background: rgba(255, 255, 255, 0.03) !important;
-    min-height: 140px !important;
+    min-height: 160px !important;
     display: flex !important;
+    flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
     transition: border-color 0.2s ease, background 0.2s ease !important;
+    cursor: pointer !important;
+    position: relative !important;
 }
 [data-testid="stFileUploader"]:hover section {
     border-color: rgba(56, 189, 248, 0.55) !important;
     background: rgba(56, 189, 248, 0.06) !important;
 }
+/* Upload 버튼 완전 숨김 — 박스 전체가 클릭으로 browse */
+[data-testid="stFileUploader"] button,
+[data-testid="stFileUploader"] [data-testid="stBaseButton-secondary"],
+[data-testid="stFileUploader"] [data-testid="baseButton-secondary"],
+[data-testid="stFileUploader"] button[kind="secondary"] {
+    display: none !important;
+    visibility: hidden !important;
+    width: 0 !important;
+    height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
 [data-testid="stFileUploader"] [data-testid="stMarkdownContainer"] p,
-[data-testid="stFileUploader"] small {
+[data-testid="stFileUploader"] small,
+[data-testid="stFileUploader"] span {
     color: #94a3b8 !important;
+    font-size: 0.9rem !important;
 }
 
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 
-/* Desktop-matched mobile layout */
+/* Desktop-matched mobile layout — PC와 동일한 색상/가독성 강제 */
 @media (max-width: 640px) {
     .main .block-container { max-width: 740px !important; padding: 1rem 1rem 2.5rem !important; }
     .apple-header { padding: 1rem .25rem; margin-bottom: 1rem; }
-    .brand-title { font-size: clamp(2rem, 8vw, 2.8rem) !important; letter-spacing: -.035em !important; color: #fff !important; }
-    .brand-subtitle { font-size: .95rem !important; line-height: 1.55 !important; }
+    .brand-title { font-size: clamp(2rem, 8vw, 2.8rem) !important; letter-spacing: -.035em !important; color: #ffffff !important; }
+    .brand-subtitle { font-size: .95rem !important; line-height: 1.55 !important; color: #94a3b8 !important; }
     .glass-card { padding: 1.25rem !important; border-radius: 21px !important; }
     .st-key-nav_mode div[data-baseweb="button-group"] > button { min-height: 48px !important; padding: .6rem .35rem !important; font-size: .88rem !important; }
     .st-key-nav_mode div[data-baseweb="button-group"] > button p { font-size: .88rem !important; }
+
+    /* 모바일에서도 텍스트 색상 PC와 동일하게 강제 */
+    html, body, [class*="css"], .stApp, p, span, label, div, h1, h2, h3, h4, h5, h6 {
+        color: #f8fafc !important;
+    }
+    .brand-subtitle, .pill-badge, small, [data-testid="stMarkdownContainer"] p {
+        color: #94a3b8 !important;
+    }
+    div[data-testid="stTextInput"] input {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+    }
+    div[data-testid="stTextInput"] input[aria-label="4자리 전송 코드 입력"] {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+        font-size: 2rem !important;
+        letter-spacing: 12px !important;
+    }
+    [data-testid="stFileUploader"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stFileUploader"] small,
+    [data-testid="stFileUploader"] span {
+        color: #94a3b8 !important;
+    }
 }
 
 </style>
@@ -1942,19 +1992,39 @@ function bindNav() {
   g.addEventListener("click", onNavClick, true);
 }
 
-/* ---------- 4자리 코드 자동 조회 ---------- */
+/* ---------- 4자리 코드 자동 조회 + 자리 입력 시 중력 빨림 효과 ---------- */
 function triggerEnter(input) {
   var init = { key: "Enter", code: "Enter", keyCode: 13, which: 13, bubbles: true, cancelable: true };
   input.dispatchEvent(new KeyboardEvent("keydown", init));
   input.dispatchEvent(new KeyboardEvent("keypress", init));
   input.dispatchEvent(new KeyboardEvent("keyup", init));
 }
+function pinGravityPulse(input) {
+  /* 숫자가 한 자리 입력될 때마다 중심으로 빨려 들어가는 듯한 스케일 펄스 */
+  if (!input) return;
+  input.style.transition = "transform 0.18s cubic-bezier(0.34, 1.4, 0.64, 1), text-shadow 0.18s ease";
+  input.style.transform = "scale(0.88)";
+  input.style.textShadow = "0 0 28px rgba(56, 189, 248, 0.95), 0 0 48px rgba(16, 185, 129, 0.55)";
+  setTimeout(function () {
+    input.style.transform = "scale(1.04)";
+    setTimeout(function () {
+      input.style.transform = "scale(1)";
+      input.style.textShadow = "0 0 14px rgba(56, 189, 248, 0.45)";
+    }, 90);
+  }, 70);
+}
 function bindPin() {
   var input = document.querySelector('input[aria-label="4자리 전송 코드 입력"]');
   if (!input || input.dataset.autoSubmitBound === "1") return;
   input.dataset.autoSubmitBound = "1";
+  var prevLen = (input.value || "").length;
   input.addEventListener("input", function () {
     var val = (input.value || "").trim();
+    var len = val.length;
+    if (len > prevLen && len <= 4) {
+      pinGravityPulse(input);
+    }
+    prevLen = len;
     if (val.length < 4) { input.dataset.lastAutoSubmitted = ""; return; }
     if (/^\d{4}$/.test(val) && input.dataset.lastAutoSubmitted !== val) {
       input.dataset.lastAutoSubmitted = val;
@@ -2244,11 +2314,7 @@ with tab_wrapper:
     # ==========================================
     elif st.session_state.current_mode == "파일 받기 (Receive)":
         with st.container(key="receive_panel"):
-            st.markdown("""<div class="glass-card">
-<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">💣 4자리 코드로 파일을 받을 수 있습니다.</h3>
-<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">전송자가 알려준 <b>4자리 숫자 코드</b>를 입력하여 즉시 다운로드하세요.</p>
-</div>""", unsafe_allow_html=True)
-
+            # 4자리 코드 입력 박스 하나만 표시
             if "receive_code_input" not in st.session_state:
                 st.session_state.receive_code_input = url_code if url_code else ""
 
@@ -2256,7 +2322,7 @@ with tab_wrapper:
                 "4자리 전송 코드 입력",
                 max_chars=4,
                 placeholder="----",
-                help="숫자 4자리를 입력하면 엔터 없이 자동으로 조회됩니다",
+                help="숫자 4자리를 입력하면 자동으로 조회됩니다",
                 key="receive_code_input",
             )
 
