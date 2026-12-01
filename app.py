@@ -795,136 +795,126 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 /* ==========================================
-   Mode switch (스위치처럼 슥 밀리는 전환 토글)
+   Mode switch — Apple Settings style toggle
    ========================================== */
-.st-key-nav_mode div[data-testid="stButtonGroup"] {
-    width: 100% !important;
-    display: block !important;
-    margin-bottom: 1rem !important;
+.st-key-nav_mode {
+    display: flex !important;
+    justify-content: center !important;
+    margin-bottom: 1.4rem !important;
 }
-
+.st-key-nav_mode div[data-testid="stButtonGroup"] {
+    width: auto !important;
+    max-width: 320px !important;
+    display: block !important;
+    margin: 0 auto !important;
+}
 .st-key-nav_mode div[data-baseweb="button-group"] {
     position: relative !important;
     isolation: isolate;
     display: flex !important;
     flex-wrap: nowrap !important;
     align-items: stretch !important;
-    width: 100% !important;
-    gap: 4px !important;
-    padding: 5px !important;
-    background: rgba(9, 13, 28, 0.92) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    width: 280px !important;
+    max-width: 100% !important;
+    gap: 0 !important;
+    padding: 4px !important;
+    background: rgba(9, 13, 28, 0.95) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 999px !important;
     backdrop-filter: blur(24px) saturate(160%) !important;
     -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.45) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
-
-/* 좌우로 미끄러지는 스위치 손잡이 */
 .st-key-nav_mode div[data-baseweb="button-group"]::after {
     content: "" !important;
     display: block !important;
     position: absolute;
     z-index: 0;
-    top: 5px;
-    bottom: 5px;
-    left: 5px;
-    width: calc((100% - 14px) / 2);
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc((100% - 8px) / 2);
     border-radius: 999px;
-    background: linear-gradient(135deg, #10b981 0%, #059669 55%, #047857 100%);
-    border: 1px solid rgba(167, 243, 208, 0.55);
+    background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 100%);
+    border: 1px solid rgba(167, 243, 208, 0.45);
     box-shadow:
-        0 4px 22px rgba(16, 185, 129, 0.55),
-        0 0 16px rgba(52, 211, 153, 0.35),
-        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+        0 2px 12px rgba(16, 185, 129, 0.5),
+        0 0 10px rgba(52, 211, 153, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.5);
     transform: translateX(0);
-    transition: transform 0.55s cubic-bezier(0.34, 1.32, 0.5, 1);
+    transition: transform 0.48s cubic-bezier(0.34, 1.4, 0.64, 1);
     will-change: transform;
     pointer-events: none;
 }
-
-/* 위치 지정: DOM 상태(:has)가 기본, JS가 심어주는 data-jet-pos가 즉시 반응용 */
 .st-key-nav_mode div[data-baseweb="button-group"]:has(> button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"])::after {
-    transform: translateX(calc(100% + 4px));
+    transform: translateX(100%);
 }
 .st-key-nav_mode div[data-testid="stButtonGroup"][data-jet-pos="0"] div[data-baseweb="button-group"]::after {
     transform: translateX(0) !important;
 }
 .st-key-nav_mode div[data-testid="stButtonGroup"][data-jet-pos="1"] div[data-baseweb="button-group"]::after {
-    transform: translateX(calc(100% + 4px)) !important;
+    transform: translateX(100%) !important;
 }
-
 .st-key-nav_mode div[data-baseweb="button-group"] > button {
     flex: 1 1 0 !important;
     min-width: 0 !important;
     width: auto !important;
-    min-height: 50px !important;
+    min-height: 42px !important;
     height: auto !important;
-    padding: 0.65rem 1.1rem !important;
+    padding: 0.55rem 1rem !important;
     margin: 0 !important;
     border-radius: 999px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 0 !important;
     white-space: nowrap !important;
-    font-size: 0.98rem !important;
+    font-size: 0.95rem !important;
     letter-spacing: -0.01em !important;
     position: relative !important;
     z-index: 1;
-    overflow: visible !important;
-    transition: color 0.35s ease, text-shadow 0.35s ease, background 0.25s ease !important;
+    transition: color 0.3s ease, text-shadow 0.3s ease !important;
 }
-
 .st-key-nav_mode div[data-baseweb="button-group"] > button [data-testid="stMarkdownContainer"],
 .st-key-nav_mode div[data-baseweb="button-group"] > button p {
     margin: 0 !important;
     padding: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
-    gap: 6px !important;
     white-space: nowrap !important;
-    line-height: 1.25 !important;
-    font-size: 0.98rem !important;
+    line-height: 1.2 !important;
+    font-size: 0.95rem !important;
+    font-weight: inherit !important;
 }
-
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_control"] {
     background: transparent !important;
-    color: #7c8aa5 !important;
+    color: #64748b !important;
     font-weight: 500 !important;
-    border: 1px solid transparent !important;
+    border: none !important;
     box-shadow: none !important;
 }
-
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]::before,
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"]::before {
     content: none !important;
     display: none !important;
 }
-
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]:hover {
-    background: rgba(255, 255, 255, 0.05) !important;
-    color: #e2e8f0 !important;
+    background: transparent !important;
+    color: #94a3b8 !important;
 }
-
-/* 활성 버튼의 배경은 손잡이가 대신 그려줌 */
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] {
     background: transparent !important;
     color: #ffffff !important;
     font-weight: 700 !important;
-    border: 1px solid transparent !important;
+    border: none !important;
     box-shadow: none !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
 }
-
-/* 포커스 링 / 기본 아웃라인 제거 (애플 스위치처럼 깔끔하게) */
 .st-key-nav_mode button:focus,
 .st-key-nav_mode button:focus-visible,
 .st-key-nav_mode div[data-baseweb="button-group"]:focus {
     outline: none !important;
     box-shadow: none !important;
 }
-
 @media (prefers-reduced-motion: reduce) {
     .st-key-nav_mode div[data-baseweb="button-group"]::after { transition: none; }
 }
@@ -1167,15 +1157,17 @@ body.jet-fx-shake .jet-send-footer {
     background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%) !important;
 }
 
-/* 통합 드롭존: 하나의 글래스 박스에서 드래그 + 클릭 브라우즈 (Upload 버튼 숨김) */
+/* ==========================================
+   드롭존: 기본 "Drop here" / 호버 2초 후 문 열림 + 빠른 흡입
+   ========================================== */
 [data-testid="stFileUploader"] {
-    background: rgba(15, 23, 42, 0.65) !important;
+    background: rgba(15, 23, 42, 0.7) !important;
     backdrop-filter: blur(28px) saturate(180%) !important;
     -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     border-radius: 24px !important;
-    padding: 0.4rem !important;
-    transition: all 0.25s ease !important;
+    padding: 0.45rem !important;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease !important;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     position: relative;
     overflow: hidden;
@@ -1187,31 +1179,175 @@ body.jet-fx-shake .jet-send-footer {
     height: 1px;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
     pointer-events: none;
-    z-index: 2;
+    z-index: 6;
 }
 [data-testid="stFileUploader"]:hover {
-    border-color: rgba(56, 189, 248, 0.45) !important;
-    background: rgba(15, 23, 42, 0.78) !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    background: rgba(12, 18, 34, 0.85) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
 }
 [data-testid="stFileUploader"] section {
-    border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
+    border: 1.5px dashed rgba(148, 163, 184, 0.32) !important;
     border-radius: 18px !important;
     background: rgba(255, 255, 255, 0.03) !important;
-    min-height: 160px !important;
+    min-height: 200px !important;
     display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    transition: border-color 0.2s ease, background 0.2s ease !important;
     cursor: pointer !important;
     position: relative !important;
+    overflow: hidden !important;
+    perspective: 1000px !important;
+    transform-style: preserve-3d !important;
+    transition: border-color 0.3s ease, background 0.3s ease, transform 0.25s ease !important;
 }
-[data-testid="stFileUploader"]:hover section {
-    border-color: rgba(56, 189, 248, 0.55) !important;
-    background: rgba(56, 189, 248, 0.06) !important;
+[data-testid="stFileUploader"] section [data-testid="stMarkdownContainer"],
+[data-testid="stFileUploader"] section small,
+[data-testid="stFileUploader"] section > div > span,
+[data-testid="stFileUploader"] section p {
+    opacity: 0 !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+    pointer-events: none !important;
 }
-/* Upload 버튼 완전 숨김 — 박스 전체가 클릭으로 browse */
+[data-testid="stFileUploader"] section::after {
+    content: "Drop here";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    text-shadow: 0 0 18px rgba(148, 163, 184, 0.2);
+    z-index: 5;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: color 0.2s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, text-shadow 0.25s ease;
+}
+[data-testid="stFileUploader"] section::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 50.6%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(15, 23, 42, 0.98) 0%, rgba(22, 30, 52, 0.97) 75%, rgba(15, 23, 42, 0.75) 100%);
+    border-right: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: inset -10px 0 28px rgba(0, 0, 0, 0.4);
+    transform-origin: left center;
+    transform: translateX(0) rotateY(0deg);
+    transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
+    z-index: 3;
+    pointer-events: none;
+    border-radius: 18px 0 0 18px;
+}
+.jet-drop-door-r {
+    position: absolute;
+    top: 0; right: 0;
+    width: 50.6%;
+    height: 100%;
+    background: linear-gradient(270deg, rgba(15, 23, 42, 0.98) 0%, rgba(22, 30, 52, 0.97) 75%, rgba(15, 23, 42, 0.75) 100%);
+    border-left: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: inset 10px 0 28px rgba(0, 0, 0, 0.4);
+    transform-origin: right center;
+    transform: translateX(0) rotateY(0deg);
+    transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
+    z-index: 3;
+    pointer-events: none;
+    border-radius: 0 18px 18px 0;
+}
+.jet-drop-vortex {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    background:
+        radial-gradient(circle at 50% 50%, #000 0%, #000 7%, transparent 8.5%),
+        radial-gradient(ellipse 70% 55% at 50% 50%, transparent 18%, rgba(56, 189, 248, 0.1) 32%, transparent 52%),
+        conic-gradient(from 0deg at 50% 50%,
+            rgba(56, 189, 248, 0),
+            rgba(99, 102, 241, 0.18),
+            rgba(168, 85, 247, 0.14),
+            rgba(56, 189, 248, 0),
+            rgba(14, 165, 233, 0.2),
+            rgba(99, 102, 241, 0.12),
+            rgba(56, 189, 248, 0));
+}
+.jet-drop-particle {
+    position: absolute;
+    left: var(--x, 50%);
+    top: var(--y, 50%);
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #e0f2fe;
+    box-shadow: 0 0 6px 2px rgba(56, 189, 248, 0.85);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+}
+[data-testid="stFileUploader"].jet-drop-suck {
+    border-color: rgba(56, 189, 248, 0.6) !important;
+    background: rgba(6, 10, 22, 0.95) !important;
+    box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(56, 189, 248, 0.25),
+        0 0 50px rgba(56, 189, 248, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+[data-testid="stFileUploader"].jet-drop-suck section {
+    border-color: rgba(56, 189, 248, 0.3) !important;
+    background:
+        radial-gradient(ellipse 55% 50% at 50% 50%, rgba(0, 0, 0, 0.97) 0%, rgba(2, 6, 18, 0.92) 35%, rgba(8, 14, 32, 0.7) 70%, rgba(15, 23, 42, 0.35) 100%),
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14) 0%, transparent 42%) !important;
+    box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(56, 189, 248, 0.1);
+    transform: scale(0.97) perspective(1000px) rotateX(3deg);
+    animation: jetDropPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes jetDropPulse {
+    from { transform: scale(0.97) perspective(1000px) rotateX(3deg); }
+    to   { transform: scale(0.955) perspective(1000px) rotateX(4deg); }
+}
+[data-testid="stFileUploader"].jet-drop-suck section::before {
+    transform: translateX(-42%) rotateY(-62deg) scaleX(0.88);
+    opacity: 0.4;
+    box-shadow: inset -24px 0 48px rgba(0, 0, 0, 0.7), 6px 0 36px rgba(56, 189, 248, 0.2);
+}
+[data-testid="stFileUploader"].jet-drop-suck .jet-drop-door-r {
+    transform: translateX(42%) rotateY(62deg) scaleX(0.88);
+    opacity: 0.4;
+    box-shadow: inset 24px 0 48px rgba(0, 0, 0, 0.7), -6px 0 36px rgba(56, 189, 248, 0.2);
+}
+[data-testid="stFileUploader"].jet-drop-suck section::after {
+    color: #e0f2fe;
+    text-shadow: 0 0 32px rgba(56, 189, 248, 0.95), 0 0 56px rgba(14, 165, 233, 0.55);
+    transform: translate(-50%, -50%) scale(0.62);
+    letter-spacing: 0.14em;
+    opacity: 0.85;
+}
+[data-testid="stFileUploader"].jet-drop-suck .jet-drop-vortex {
+    opacity: 1;
+    animation: jetVortexSpin 5.5s linear infinite;
+}
+@keyframes jetVortexSpin {
+    from { filter: hue-rotate(0deg); transform: scale(1) rotate(0deg); }
+    to   { filter: hue-rotate(30deg); transform: scale(1.08) rotate(360deg); }
+}
+[data-testid="stFileUploader"].jet-drop-suck .jet-drop-particle {
+    animation: jetParticleSuck 1.1s cubic-bezier(0.45, 0, 0.85, 0.35) infinite;
+    animation-delay: var(--delay, 0s);
+}
+@keyframes jetParticleSuck {
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.4); left: var(--x); top: var(--y); }
+    12%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.08); left: 50%; top: 50%; }
+}
 [data-testid="stFileUploader"] button,
 [data-testid="stFileUploader"] [data-testid="stBaseButton-secondary"],
 [data-testid="stFileUploader"] [data-testid="baseButton-secondary"],
@@ -1242,8 +1378,9 @@ footer {visibility: hidden;}
     .brand-title { font-size: clamp(2rem, 8vw, 2.8rem) !important; letter-spacing: -.035em !important; color: #ffffff !important; }
     .brand-subtitle { font-size: .95rem !important; line-height: 1.55 !important; color: #94a3b8 !important; }
     .glass-card { padding: 1.25rem !important; border-radius: 21px !important; }
-    .st-key-nav_mode div[data-baseweb="button-group"] > button { min-height: 48px !important; padding: .6rem .35rem !important; font-size: .88rem !important; }
-    .st-key-nav_mode div[data-baseweb="button-group"] > button p { font-size: .88rem !important; }
+    .st-key-nav_mode div[data-baseweb="button-group"] { width: 240px !important; }
+    .st-key-nav_mode div[data-baseweb="button-group"] > button { min-height: 40px !important; padding: .5rem .7rem !important; font-size: .9rem !important; }
+    .st-key-nav_mode div[data-baseweb="button-group"] > button p { font-size: .9rem !important; }
 
     /* 모바일에서도 텍스트 색상 PC와 동일하게 강제 */
     html, body, [class*="css"], .stApp, p, span, label, div, h1, h2, h3, h4, h5, h6 {
@@ -1287,12 +1424,14 @@ st.markdown(COSMIC_CSS, unsafe_allow_html=True)
 # ==========================================
 # State Management & URL Parameters
 # ==========================================
-mode_options = ["파일 보내기 (Send)", "파일 받기 (Receive)"]
+mode_options = ["Send", "Receive"]
 
-# Migrate older session labels after the icon-free switch redesign.
+# Migrate older session labels to the new short switch labels.
 _mode_migration = {
-    "파일 보내기 (Send)": "파일 보내기 (Send)",
-    "파일 받기 (Receive)": "파일 받기 (Receive)",
+    "파일 보내기 (Send)": "Send",
+    "파일 받기 (Receive)": "Receive",
+    "Send": "Send",
+    "Receive": "Receive",
 }
 for _state_key in ("current_mode", "nav_mode"):
     if st.session_state.get(_state_key) in _mode_migration:
@@ -1305,12 +1444,12 @@ if "code" in st.query_params:
         url_code = raw_code
 
 if "current_mode" not in st.session_state:
-    st.session_state.current_mode = "파일 받기 (Receive)" if url_code else "파일 보내기 (Send)"
+    st.session_state.current_mode = "Receive" if url_code else "Send"
 
 if url_code and st.session_state.get("_applied_url_code") != url_code:
     st.session_state._applied_url_code = url_code
-    st.session_state.current_mode = "파일 받기 (Receive)"
-    st.session_state.nav_mode = "파일 받기 (Receive)"
+    st.session_state.current_mode = "Receive"
+    st.session_state.nav_mode = "Receive"
     st.session_state.receive_code_input = url_code
 
 if "nav_mode" not in st.session_state or st.session_state.nav_mode not in mode_options:
@@ -1355,7 +1494,7 @@ st.segmented_control(
 
 JET_FX_ENGINE = r"""function(window){
 "use strict";
-var VER = "v3";
+var VER = "v5";
 if (window.__jetFxVer === VER) { return; }
 window.__jetFxVer = VER;
 try { if (window.__jetSendGlobalObserver) { window.__jetSendGlobalObserver.disconnect(); } } catch (e) {}
@@ -2042,11 +2181,60 @@ document.addEventListener("click", function (e) {
   blastPanel();
 }, true);
 
+/* ---------- 드롭존: 호버 2초 후 문 열림 + 빠른 흡입 ---------- */
+function bindDropZone() {
+  var uploaders = document.querySelectorAll('[data-testid="stFileUploader"]');
+  for (var i = 0; i < uploaders.length; i++) {
+    var up = uploaders[i];
+    if (up.dataset.jetDropBound === "1") continue;
+    up.dataset.jetDropBound = "1";
+
+    var sec = up.querySelector("section");
+    if (sec) {
+      if (!sec.querySelector(".jet-drop-door-r")) {
+        var doorR = document.createElement("div");
+        doorR.className = "jet-drop-door-r";
+        doorR.setAttribute("aria-hidden", "true");
+        sec.appendChild(doorR);
+      }
+      if (!sec.querySelector(".jet-drop-vortex")) {
+        var vortex = document.createElement("div");
+        vortex.className = "jet-drop-vortex";
+        vortex.setAttribute("aria-hidden", "true");
+        for (var p = 0; p < 10; p++) {
+          var star = document.createElement("span");
+          star.className = "jet-drop-particle";
+          star.style.setProperty("--delay", (p * 0.1) + "s");
+          star.style.setProperty("--x", (12 + Math.random() * 76) + "%");
+          star.style.setProperty("--y", (12 + Math.random() * 76) + "%");
+          vortex.appendChild(star);
+        }
+        sec.appendChild(vortex);
+      }
+    }
+
+    (function (el) {
+      el._jetDropTimer = null;
+      el.addEventListener("mouseenter", function () {
+        if (el._jetDropTimer) clearTimeout(el._jetDropTimer);
+        el._jetDropTimer = setTimeout(function () {
+          el.classList.add("jet-drop-suck");
+        }, 2000);
+      });
+      el.addEventListener("mouseleave", function () {
+        if (el._jetDropTimer) { clearTimeout(el._jetDropTimer); el._jetDropTimer = null; }
+        el.classList.remove("jet-drop-suck");
+      });
+    })(up);
+  }
+}
+
 /* ---------- DOM 변화 감지 ---------- */
 function onDomUpdate() {
   bindNav();
   syncSwitch();
   bindPin();
+  bindDropZone();
   if (FX.waiting && FX.sent) {
     var nowPanel = currentPanel();
     if (nowPanel && nowPanel !== FX.prevPanel) {
@@ -2073,7 +2261,7 @@ onDomUpdate();
 
 _FX_BOOT = """<script>
 (function () {
-  var p = window.parent, d = p.document, VER = "v3";
+  var p = window.parent, d = p.document, VER = "v5";
   var ENGINE = __ENGINE__;
   if (p.__jetFxVer === VER) { if (p.__jetFx && p.__jetFx.kick) { p.__jetFx.kick(); } return; }
   try {
@@ -2099,7 +2287,7 @@ with tab_wrapper:
     # ==========================================
     # 1. SEND MODE (파일 보내기)
     # ==========================================
-    if st.session_state.current_mode == "파일 보내기 (Send)":
+    if st.session_state.current_mode == "Send":
         with st.container(key="send_panel"):
             if st.session_state.sent_code:
                 meta = st.session_state.sent_file_meta
@@ -2214,17 +2402,17 @@ with tab_wrapper:
                     st.rerun()
 
             else:
-                # 하나의 통합 드롭존: 드래그 & 클릭 브라우즈
+                # 드롭존: 기본 Drop here, 호버 2초 후 문 열림 + 빠른 흡입
                 st.markdown(
-                    f"""<div style="margin-bottom: 0.35rem;">
-<div style="font-size: 1.15rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">📤 파일을 여기에 놓으세요</div>
-<div style="color: #94a3b8; font-size: 0.9rem;">어떤 파일이든 <b>여러 개를 한꺼번에</b> 드래그하거나 클릭해서 선택하세요. (합계 최대 {MAX_TOTAL_MB}MB)</div>
+                    f"""<div style="margin-bottom: 0.4rem;">
+<div style="font-size: 1.05rem; font-weight: 600; color: #e2e8f0; margin-bottom: 0.2rem;">파일을 드롭하거나 클릭하세요</div>
+<div style="color: #64748b; font-size: 0.85rem;">여러 파일 동시 선택 · 합계 최대 {MAX_TOTAL_MB}MB</div>
 </div>""",
                     unsafe_allow_html=True,
                 )
 
                 uploaded_files = st.file_uploader(
-                    "파일을 드래그하거나 클릭하여 업로드",
+                    "Drop here",
                     type=None,
                     accept_multiple_files=True,
                     help=f"여러 파일을 한 번에 선택할 수 있어요 (합계 최대 {MAX_TOTAL_MB}MB)",
@@ -2312,7 +2500,7 @@ with tab_wrapper:
     # ==========================================
     # 2. RECEIVE MODE (파일 받기)
     # ==========================================
-    elif st.session_state.current_mode == "파일 받기 (Receive)":
+    elif st.session_state.current_mode == "Receive":
         with st.container(key="receive_panel"):
             # 4자리 코드 입력 박스 하나만 표시
             if "receive_code_input" not in st.session_state:
