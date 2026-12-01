@@ -910,6 +910,14 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
 }
 
+/* 포커스 링 / 기본 아웃라인 제거 (애플 스위치처럼 깔끔하게) */
+.st-key-nav_mode button:focus,
+.st-key-nav_mode button:focus-visible,
+.st-key-nav_mode div[data-baseweb="button-group"]:focus {
+    outline: none !important;
+    box-shadow: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .st-key-nav_mode div[data-baseweb="button-group"]::after { transition: none; }
 }
@@ -1138,17 +1146,63 @@ body.jet-fx-shake .jet-send-footer {
     box-shadow: 0 16px 40px -5px rgba(16, 185, 129, 0.7) !important;
 }
 
-[data-testid="stFileUploader"] {
-    background: rgba(255, 255, 255, 0.03) !important;
-    border: 1.5px dashed rgba(255, 255, 255, 0.2) !important;
-    border-radius: 20px !important;
-    padding: 1.5rem !important;
-    transition: all 0.2s ease !important;
+/* 전송 취소 및 즉시 파기 버튼 — 위험 빨간색 */
+.st-key-btn_cancel_destroy button {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 55%, #991b1b 100%) !important;
+    border: 1px solid rgba(252, 165, 165, 0.55) !important;
+    box-shadow: 0 10px 28px -5px rgba(220, 38, 38, 0.55) !important;
+    color: #ffffff !important;
+}
+.st-key-btn_cancel_destroy button:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 16px 36px -5px rgba(220, 38, 38, 0.75) !important;
+    border-color: rgba(254, 202, 202, 0.7) !important;
+    background: linear-gradient(135deg, #ef4444 0%, #dc2626 55%, #b91c1c 100%) !important;
 }
 
+/* 통합 드롭존: 하나의 글래스 박스에서 드래그 + 클릭 브라우즈 */
+[data-testid="stFileUploader"] {
+    background: rgba(15, 23, 42, 0.65) !important;
+    backdrop-filter: blur(28px) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border-radius: 24px !important;
+    padding: 1.6rem 1.4rem !important;
+    transition: all 0.25s ease !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    position: relative;
+    overflow: hidden;
+}
+[data-testid="stFileUploader"]::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+    pointer-events: none;
+}
 [data-testid="stFileUploader"]:hover {
-    border-color: #38bdf8 !important;
-    background: rgba(56, 189, 248, 0.04) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+    background: rgba(15, 23, 42, 0.78) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(56, 189, 248, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.15) !important;
+}
+[data-testid="stFileUploader"] section {
+    border: 1.5px dashed rgba(148, 163, 184, 0.35) !important;
+    border-radius: 16px !important;
+    background: rgba(255, 255, 255, 0.03) !important;
+    min-height: 140px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: border-color 0.2s ease, background 0.2s ease !important;
+}
+[data-testid="stFileUploader"]:hover section {
+    border-color: rgba(56, 189, 248, 0.55) !important;
+    background: rgba(56, 189, 248, 0.06) !important;
+}
+[data-testid="stFileUploader"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stFileUploader"] small {
+    color: #94a3b8 !important;
 }
 
 #MainMenu {visibility: hidden;}
@@ -1508,14 +1562,15 @@ function bhFrame(ts) {
   for (i = 0; i < parts.length; i++) {
     p = parts[i];
     k = Math.max(p.r / R, 0.25);
-    vr = (0.30 + 2.1 / Math.pow(k, 1.55)) * R * gain;
-    wv = (0.45 + 3.4 / Math.pow(k, 1.5)) * gain;
+    /* 가운데로 더 강하게 빨려 들어가는 갤럭시 흡입감 */
+    vr = (0.55 + 3.9 / Math.pow(k, 1.72)) * R * gain;
+    wv = (0.55 + 4.2 / Math.pow(k, 1.55)) * gain;
     p.r -= vr * dt;
     p.a += wv * dt;
     p.age += dt;
     if (p.r < Reff * 1.03) { placePart(p, false); continue; }
-    rb = p.r + vr * tau;
-    an = p.a - wv * tau;
+    rb = p.r + vr * tau * 1.35;
+    an = p.a - wv * tau * 1.15;
     x1 = cx + Math.cos(p.a) * p.r; y1 = cy + Math.sin(p.a) * p.r;
     x0 = cx + Math.cos(an) * rb;   y0 = cy + Math.sin(an) * rb;
     near = 1 - smooth(1.0, 2.8, p.r / R);
@@ -2089,10 +2144,14 @@ with tab_wrapper:
                     st.rerun()
 
             else:
-                st.markdown(f"""<div class="glass-card">
-<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📤 Drop Here</h3>
-<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">어떤 파일이든 <b>여러 개를 한꺼번에</b> 드래그하세요. (최대 {MAX_TOTAL_MB}MB)</p>
-</div>""", unsafe_allow_html=True)
+                # 하나의 통합 드롭존: 드래그 & 클릭 브라우즈
+                st.markdown(
+                    f"""<div style="margin-bottom: 0.35rem;">
+<div style="font-size: 1.15rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">📤 파일을 여기에 놓으세요</div>
+<div style="color: #94a3b8; font-size: 0.9rem;">어떤 파일이든 <b>여러 개를 한꺼번에</b> 드래그하거나 클릭해서 선택하세요. (합계 최대 {MAX_TOTAL_MB}MB)</div>
+</div>""",
+                    unsafe_allow_html=True,
+                )
 
                 uploaded_files = st.file_uploader(
                     "파일을 드래그하거나 클릭하여 업로드",
