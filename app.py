@@ -795,129 +795,73 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 /* ==========================================
-   Mode switch — Apple Settings style toggle
+   Mode switch — pure Apple iOS toggle (no buttons)
    ========================================== */
-.st-key-nav_mode {
+.jet-mode-switch-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto 1.5rem auto;
+    max-width: 360px;
+}
+.jet-mode-label {
+    text-align: center;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #475569;
+    transition: color 0.35s ease, text-shadow 0.35s ease;
+    padding: 0.4rem 0.2rem;
+    user-select: none;
+}
+.jet-mode-label.jet-mode-active {
+    color: #f8fafc;
+    text-shadow: 0 0 18px rgba(52, 211, 153, 0.45);
+}
+/* Streamlit toggle → Apple style */
+div[data-testid="stToggle"] {
     display: flex !important;
     justify-content: center !important;
-    margin-bottom: 1.4rem !important;
+    align-items: center !important;
 }
-.st-key-nav_mode div[data-testid="stButtonGroup"] {
-    width: auto !important;
-    max-width: 320px !important;
-    display: block !important;
-    margin: 0 auto !important;
+div[data-testid="stToggle"] label {
+    justify-content: center !important;
 }
-.st-key-nav_mode div[data-baseweb="button-group"] {
-    position: relative !important;
-    isolation: isolate;
-    display: flex !important;
-    flex-wrap: nowrap !important;
-    align-items: stretch !important;
-    width: 280px !important;
-    max-width: 100% !important;
-    gap: 0 !important;
-    padding: 4px !important;
-    background: rgba(9, 13, 28, 0.95) !important;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+div[data-testid="stToggle"] [data-baseweb="checkbox"],
+div[data-testid="stToggle"] div[role="checkbox"] {
+    width: 56px !important;
+    height: 32px !important;
+    min-width: 56px !important;
+    min-height: 32px !important;
     border-radius: 999px !important;
-    backdrop-filter: blur(24px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+    background: rgba(51, 65, 85, 0.85) !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    transition: background 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), border-color 0.3s ease, box-shadow 0.3s ease !important;
+    cursor: pointer !important;
 }
-.st-key-nav_mode div[data-baseweb="button-group"]::after {
-    content: "" !important;
-    display: block !important;
-    position: absolute;
-    z-index: 0;
-    top: 4px;
-    bottom: 4px;
-    left: 4px;
-    width: calc((100% - 8px) / 2);
-    border-radius: 999px;
-    background: linear-gradient(180deg, #34d399 0%, #10b981 45%, #059669 100%);
-    border: 1px solid rgba(167, 243, 208, 0.45);
+div[data-testid="stToggle"] [data-baseweb="checkbox"][aria-checked="true"],
+div[data-testid="stToggle"] div[role="checkbox"][aria-checked="true"] {
+    background: linear-gradient(180deg, #34d399 0%, #10b981 50%, #059669 100%) !important;
+    border-color: rgba(167, 243, 208, 0.5) !important;
     box-shadow:
-        0 2px 12px rgba(16, 185, 129, 0.5),
-        0 0 10px rgba(52, 211, 153, 0.25),
-        inset 0 1px 0 rgba(255, 255, 255, 0.5);
-    transform: translateX(0);
-    transition: transform 0.48s cubic-bezier(0.34, 1.4, 0.64, 1);
-    will-change: transform;
-    pointer-events: none;
+        0 0 18px rgba(16, 185, 129, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
 }
-.st-key-nav_mode div[data-baseweb="button-group"]:has(> button:nth-of-type(2)[data-testid="stBaseButton-segmented_controlActive"])::after {
-    transform: translateX(100%);
+/* 슬라이딩 손잡이 */
+div[data-testid="stToggle"] [data-baseweb="checkbox"] > div,
+div[data-testid="stToggle"] div[role="checkbox"] > div {
+    width: 26px !important;
+    height: 26px !important;
+    border-radius: 50% !important;
+    background: #ffffff !important;
+    box-shadow:
+        0 2px 8px rgba(0, 0, 0, 0.35),
+        0 0 0 1px rgba(0, 0, 0, 0.06) !important;
+    transition: transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1) !important;
+    margin: 2px !important;
 }
-.st-key-nav_mode div[data-testid="stButtonGroup"][data-jet-pos="0"] div[data-baseweb="button-group"]::after {
-    transform: translateX(0) !important;
-}
-.st-key-nav_mode div[data-testid="stButtonGroup"][data-jet-pos="1"] div[data-baseweb="button-group"]::after {
-    transform: translateX(100%) !important;
-}
-.st-key-nav_mode div[data-baseweb="button-group"] > button {
-    flex: 1 1 0 !important;
-    min-width: 0 !important;
-    width: auto !important;
-    min-height: 42px !important;
-    height: auto !important;
-    padding: 0.55rem 1rem !important;
-    margin: 0 !important;
-    border-radius: 999px !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    white-space: nowrap !important;
-    font-size: 0.95rem !important;
-    letter-spacing: -0.01em !important;
-    position: relative !important;
-    z-index: 1;
-    transition: color 0.3s ease, text-shadow 0.3s ease !important;
-}
-.st-key-nav_mode div[data-baseweb="button-group"] > button [data-testid="stMarkdownContainer"],
-.st-key-nav_mode div[data-baseweb="button-group"] > button p {
-    margin: 0 !important;
-    padding: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    white-space: nowrap !important;
-    line-height: 1.2 !important;
-    font-size: 0.95rem !important;
-    font-weight: inherit !important;
-}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"] {
-    background: transparent !important;
-    color: #64748b !important;
-    font-weight: 500 !important;
-    border: none !important;
-    box-shadow: none !important;
-}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]::before,
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"]::before {
-    content: none !important;
-    display: none !important;
-}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]:hover {
-    background: transparent !important;
-    color: #94a3b8 !important;
-}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] {
-    background: transparent !important;
-    color: #ffffff !important;
-    font-weight: 700 !important;
-    border: none !important;
-    box-shadow: none !important;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
-}
-.st-key-nav_mode button:focus,
-.st-key-nav_mode button:focus-visible,
-.st-key-nav_mode div[data-baseweb="button-group"]:focus {
-    outline: none !important;
-    box-shadow: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-    .st-key-nav_mode div[data-baseweb="button-group"]::after { transition: none; }
-}
+
 
 /* ==========================================
    Black hole 전환 연출 (캔버스는 JS가 그림)
@@ -1241,7 +1185,7 @@ body.jet-fx-shake .jet-send-footer {
     box-shadow: inset -10px 0 28px rgba(0, 0, 0, 0.4);
     transform-origin: left center;
     transform: translateX(0) rotateY(0deg);
-    transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
+    transition: transform 0.28s cubic-bezier(0.15, 0.9, 0.25, 1), opacity 0.22s ease;
     z-index: 3;
     pointer-events: none;
     border-radius: 18px 0 0 18px;
@@ -1256,7 +1200,7 @@ body.jet-fx-shake .jet-send-footer {
     box-shadow: inset 10px 0 28px rgba(0, 0, 0, 0.4);
     transform-origin: right center;
     transform: translateX(0) rotateY(0deg);
-    transition: transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
+    transition: transform 0.28s cubic-bezier(0.15, 0.9, 0.25, 1), opacity 0.22s ease;
     z-index: 3;
     pointer-events: none;
     border-radius: 0 18px 18px 0;
@@ -1293,60 +1237,94 @@ body.jet-fx-shake .jet-send-footer {
     transform: translate(-50%, -50%) scale(1);
 }
 [data-testid="stFileUploader"].jet-drop-suck {
-    border-color: rgba(56, 189, 248, 0.6) !important;
-    background: rgba(6, 10, 22, 0.95) !important;
+    border-color: rgba(99, 102, 241, 0.7) !important;
+    background: #020308 !important;
     box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.6),
-        0 0 0 1px rgba(56, 189, 248, 0.25),
-        0 0 50px rgba(56, 189, 248, 0.18),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+        0 30px 80px rgba(0, 0, 0, 0.75),
+        0 0 0 1px rgba(129, 140, 248, 0.35),
+        0 0 80px rgba(99, 102, 241, 0.35),
+        inset 0 0 60px rgba(0, 0, 0, 0.9) !important;
 }
 [data-testid="stFileUploader"].jet-drop-suck section {
-    border-color: rgba(56, 189, 248, 0.3) !important;
+    border-color: rgba(129, 140, 248, 0.25) !important;
     background:
-        radial-gradient(ellipse 55% 50% at 50% 50%, rgba(0, 0, 0, 0.97) 0%, rgba(2, 6, 18, 0.92) 35%, rgba(8, 14, 32, 0.7) 70%, rgba(15, 23, 42, 0.35) 100%),
-        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14) 0%, transparent 42%) !important;
-    box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(56, 189, 248, 0.1);
-    transform: scale(0.97) perspective(1000px) rotateX(3deg);
-    animation: jetDropPulse 0.9s ease-in-out infinite alternate;
+        radial-gradient(circle at 50% 50%, #000 0%, #000 6%, transparent 7%),
+        radial-gradient(ellipse 80% 60% at 50% 50%,
+            rgba(0, 0, 0, 1) 0%,
+            rgba(8, 4, 24, 0.98) 18%,
+            rgba(30, 10, 60, 0.85) 32%,
+            rgba(56, 30, 120, 0.45) 48%,
+            rgba(14, 80, 140, 0.25) 62%,
+            transparent 78%),
+        radial-gradient(circle at 35% 40%, rgba(168, 85, 247, 0.35) 0%, transparent 28%),
+        radial-gradient(circle at 65% 55%, rgba(56, 189, 248, 0.3) 0%, transparent 25%),
+        radial-gradient(circle at 50% 50%, rgba(255, 200, 150, 0.15) 0%, transparent 12%) !important;
+    box-shadow:
+        inset 0 0 100px rgba(0, 0, 0, 0.95),
+        inset 0 0 40px rgba(99, 102, 241, 0.25),
+        inset 0 0 12px rgba(255, 180, 100, 0.15);
+    transform: scale(0.92) perspective(800px) rotateX(6deg);
+    animation: jetDropPulse 0.55s ease-in-out infinite alternate;
 }
 @keyframes jetDropPulse {
-    from { transform: scale(0.97) perspective(1000px) rotateX(3deg); }
-    to   { transform: scale(0.955) perspective(1000px) rotateX(4deg); }
+    from { transform: scale(0.92) perspective(800px) rotateX(6deg); filter: brightness(1); }
+    to   { transform: scale(0.88) perspective(800px) rotateX(8deg); filter: brightness(1.15); }
 }
 [data-testid="stFileUploader"].jet-drop-suck section::before {
-    transform: translateX(-42%) rotateY(-62deg) scaleX(0.88);
-    opacity: 0.4;
-    box-shadow: inset -24px 0 48px rgba(0, 0, 0, 0.7), 6px 0 36px rgba(56, 189, 248, 0.2);
+    transform: translateX(-78%) rotateY(-78deg) scaleX(0.7);
+    opacity: 0.25;
+    box-shadow: inset -40px 0 60px rgba(0, 0, 0, 0.85), 10px 0 50px rgba(129, 140, 248, 0.35);
+    transition: transform 0.28s cubic-bezier(0.15, 0.9, 0.25, 1), opacity 0.22s ease;
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-door-r {
-    transform: translateX(42%) rotateY(62deg) scaleX(0.88);
-    opacity: 0.4;
-    box-shadow: inset 24px 0 48px rgba(0, 0, 0, 0.7), -6px 0 36px rgba(56, 189, 248, 0.2);
+    transform: translateX(78%) rotateY(78deg) scaleX(0.7);
+    opacity: 0.25;
+    box-shadow: inset 40px 0 60px rgba(0, 0, 0, 0.85), -10px 0 50px rgba(129, 140, 248, 0.35);
+    transition: transform 0.28s cubic-bezier(0.15, 0.9, 0.25, 1), opacity 0.22s ease;
 }
 [data-testid="stFileUploader"].jet-drop-suck section::after {
-    color: #e0f2fe;
-    text-shadow: 0 0 32px rgba(56, 189, 248, 0.95), 0 0 56px rgba(14, 165, 233, 0.55);
-    transform: translate(-50%, -50%) scale(0.62);
-    letter-spacing: 0.14em;
-    opacity: 0.85;
+    color: #c7d2fe;
+    text-shadow:
+        0 0 20px rgba(165, 180, 252, 1),
+        0 0 48px rgba(99, 102, 241, 0.9),
+        0 0 80px rgba(168, 85, 247, 0.6);
+    transform: translate(-50%, -50%) scale(0.35);
+    letter-spacing: 0.28em;
+    opacity: 0.55;
+    transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s ease, color 0.2s ease;
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-vortex {
     opacity: 1;
-    animation: jetVortexSpin 5.5s linear infinite;
+    animation: jetVortexSpin 2.8s linear infinite;
+    background:
+        radial-gradient(circle at 50% 50%, #000 0%, #000 5%, transparent 6.5%),
+        radial-gradient(ellipse 90% 70% at 50% 50%, transparent 8%, rgba(255, 200, 140, 0.2) 12%, transparent 18%),
+        radial-gradient(ellipse 70% 55% at 50% 50%, transparent 15%, rgba(168, 85, 247, 0.25) 28%, rgba(56, 189, 248, 0.15) 42%, transparent 58%),
+        conic-gradient(from 0deg at 50% 50%,
+            rgba(56, 189, 248, 0),
+            rgba(99, 102, 241, 0.35),
+            rgba(168, 85, 247, 0.4),
+            rgba(236, 72, 153, 0.2),
+            rgba(56, 189, 248, 0),
+            rgba(14, 165, 233, 0.35),
+            rgba(99, 102, 241, 0.3),
+            rgba(56, 189, 248, 0));
 }
 @keyframes jetVortexSpin {
-    from { filter: hue-rotate(0deg); transform: scale(1) rotate(0deg); }
-    to   { filter: hue-rotate(30deg); transform: scale(1.08) rotate(360deg); }
+    from { filter: hue-rotate(0deg) brightness(1.1); transform: scale(1) rotate(0deg); }
+    to   { filter: hue-rotate(40deg) brightness(1.35); transform: scale(1.15) rotate(360deg); }
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-particle {
-    animation: jetParticleSuck 1.1s cubic-bezier(0.45, 0, 0.85, 0.35) infinite;
+    animation: jetParticleSuck 0.7s cubic-bezier(0.55, 0, 0.9, 0.25) infinite;
     animation-delay: var(--delay, 0s);
+    width: 4px;
+    height: 4px;
+    box-shadow: 0 0 10px 3px rgba(196, 181, 253, 0.95), 0 0 20px 6px rgba(99, 102, 241, 0.5);
 }
 @keyframes jetParticleSuck {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.4); left: var(--x); top: var(--y); }
-    12%  { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.08); left: 50%; top: 50%; }
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.8); left: var(--x); top: var(--y); }
+    8%   { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.02); left: 50%; top: 50%; }
 }
 [data-testid="stFileUploader"] button,
 [data-testid="stFileUploader"] [data-testid="stBaseButton-secondary"],
@@ -1450,6 +1428,7 @@ if url_code and st.session_state.get("_applied_url_code") != url_code:
     st.session_state._applied_url_code = url_code
     st.session_state.current_mode = "Receive"
     st.session_state.nav_mode = "Receive"
+    st.session_state.mode_toggle = True
     st.session_state.receive_code_input = url_code
 
 if "nav_mode" not in st.session_state or st.session_state.nav_mode not in mode_options:
@@ -1474,27 +1453,46 @@ st.markdown("""<div class="apple-header">
 </div>""", unsafe_allow_html=True)
 
 # ==========================================
-# Mode Selection (Segmented Control)
+# Mode Selection — true Apple-style slide switch
 # ==========================================
-def handle_mode_change():
-    picked = st.session_state.get("nav_mode")
-    if picked in mode_options:
-        st.session_state.current_mode = picked
-    else:
-        st.session_state.nav_mode = st.session_state.current_mode
+if "mode_toggle" not in st.session_state:
+    st.session_state.mode_toggle = st.session_state.current_mode == "Receive"
+# keep toggle visual in sync with mode
+elif (st.session_state.mode_toggle and st.session_state.current_mode != "Receive") or (
+    (not st.session_state.mode_toggle) and st.session_state.current_mode != "Send"
+):
+    st.session_state.mode_toggle = st.session_state.current_mode == "Receive"
 
-st.segmented_control(
-    "전송 모드 선택",
-    mode_options,
-    selection_mode="single",
-    key="nav_mode",
-    on_change=handle_mode_change,
-    label_visibility="collapsed",
-)
+def _on_mode_toggle():
+    want = "Receive" if st.session_state.mode_toggle else "Send"
+    if st.session_state.current_mode != want:
+        st.session_state.current_mode = want
+        st.session_state.nav_mode = want
+
+st.markdown('<div class="jet-mode-switch-wrap">', unsafe_allow_html=True)
+sw1, sw2, sw3 = st.columns([1.4, 1.1, 1.4])
+with sw1:
+    st.markdown(
+        f'<div class="jet-mode-label {"jet-mode-active" if st.session_state.current_mode == "Send" else ""}">Send</div>',
+        unsafe_allow_html=True,
+    )
+with sw2:
+    st.toggle(
+        "mode_switch",
+        key="mode_toggle",
+        on_change=_on_mode_toggle,
+        label_visibility="collapsed",
+    )
+with sw3:
+    st.markdown(
+        f'<div class="jet-mode-label {"jet-mode-active" if st.session_state.current_mode == "Receive" else ""}">Receive</div>',
+        unsafe_allow_html=True,
+    )
+st.markdown("</div>", unsafe_allow_html=True)
 
 JET_FX_ENGINE = r"""function(window){
 "use strict";
-var VER = "v5";
+var VER = "v6";
 if (window.__jetFxVer === VER) { return; }
 window.__jetFxVer = VER;
 try { if (window.__jetSendGlobalObserver) { window.__jetSendGlobalObserver.disconnect(); } } catch (e) {}
@@ -2201,7 +2199,7 @@ function bindDropZone() {
         var vortex = document.createElement("div");
         vortex.className = "jet-drop-vortex";
         vortex.setAttribute("aria-hidden", "true");
-        for (var p = 0; p < 10; p++) {
+        for (var p = 0; p < 22; p++) {
           var star = document.createElement("span");
           star.className = "jet-drop-particle";
           star.style.setProperty("--delay", (p * 0.1) + "s");
@@ -2216,10 +2214,7 @@ function bindDropZone() {
     (function (el) {
       el._jetDropTimer = null;
       el.addEventListener("mouseenter", function () {
-        if (el._jetDropTimer) clearTimeout(el._jetDropTimer);
-        el._jetDropTimer = setTimeout(function () {
-          el.classList.add("jet-drop-suck");
-        }, 2000);
+        el.classList.add("jet-drop-suck");
       });
       el.addEventListener("mouseleave", function () {
         if (el._jetDropTimer) { clearTimeout(el._jetDropTimer); el._jetDropTimer = null; }
@@ -2261,7 +2256,7 @@ onDomUpdate();
 
 _FX_BOOT = """<script>
 (function () {
-  var p = window.parent, d = p.document, VER = "v5";
+  var p = window.parent, d = p.document, VER = "v6";
   var ENGINE = __ENGINE__;
   if (p.__jetFxVer === VER) { if (p.__jetFx && p.__jetFx.kick) { p.__jetFx.kick(); } return; }
   try {
