@@ -2331,5 +2331,5 @@ footer_container = st.container(key="app_footer_container")
 with footer_container:
     st.markdown("""<div class="jet-send-footer" style="text-align: center; margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #64748b; font-size: 0.8rem; letter-spacing: -0.01em;">
 Jet Send Star © 2026 • Designed by SANG EUN YU
- |Contact: korean5474@naver.com 
+ | Contact: korean5474@naver.com 
 </div>""", unsafe_allow_html=True)
