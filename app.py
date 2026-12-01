@@ -9,7 +9,6 @@ import socket
 import ipaddress
 from urllib.parse import urlparse
 import qrcode
-import zipfile
 
 # ==========================================
 # Page Configuration & Metadata
@@ -235,26 +234,21 @@ def get_file_meta_info(filename):
         return "📁", "일반 파일", "#64748b"
 
 def show_destruction_burst():
-    """Cinematic cosmic collision: impact flash, debris and expanding shockwaves."""
+    """Play a brief cinematic starburst when a one-time file is destroyed."""
     components.html("""
     <script>(function(){
       const d=window.parent.document;
-      const old=d.querySelector('.jet-cosmic-impact'); if(old) old.remove();
-      const x=d.createElement('div'); x.className='jet-cosmic-impact';
-      x.innerHTML='<div class="impact-core"></div><div class="impact-ring ring-a"></div><div class="impact-ring ring-b"></div><div class="impact-ring ring-c"></div><div class="impact-debris"></div><div class="impact-streaks"></div>';
-      d.body.appendChild(x);
-      setTimeout(()=>x.remove(),1900);
+      const x=d.createElement('div'); x.className='jet-destruction-burst';
+      x.innerHTML='<span></span><i></i><b></b>'; d.body.appendChild(x);
+      setTimeout(()=>x.remove(),1100);
     })();</script>
     <style>
-      .jet-cosmic-impact{position:fixed;inset:0;z-index:1000000;pointer-events:none;overflow:hidden;}
-      .impact-core{position:absolute;left:50%;top:48%;width:3vmin;height:3vmin;border-radius:50%;transform:translate(-50%,-50%);background:#fff;box-shadow:0 0 5vmin 3vmin #fff,0 0 18vmin 9vmin #60a5fa,0 0 35vmin 18vmin #8b5cf6;animation:impactFlash .7s ease-out forwards;}
-      .impact-ring{position:absolute;left:50%;top:48%;width:4vmin;height:4vmin;border:2px solid rgba(220,240,255,.95);border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 35px rgba(96,165,250,.9),inset 0 0 25px rgba(255,255,255,.4);}
-      .ring-a{animation:impactWave 1.25s cubic-bezier(.08,.55,.2,1) forwards}.ring-b{animation:impactWave 1.45s .12s cubic-bezier(.08,.55,.2,1) forwards;border-color:rgba(196,181,253,.8)}.ring-c{animation:impactWave 1.65s .24s cubic-bezier(.08,.55,.2,1) forwards;border-color:rgba(255,255,255,.55)}
-      .impact-debris,.impact-streaks{position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 48%,transparent 0deg 5deg,rgba(186,230,253,.85) 5.15deg 5.35deg,transparent 5.6deg 13deg);mask-image:radial-gradient(circle at 50% 48%,transparent 0 4%,#000 10%,transparent 58%);animation:debrisBlast 1.35s cubic-bezier(.1,.7,.2,1) forwards;}
-      .impact-streaks{filter:blur(5px);opacity:.8;animation-duration:1.6s;transform:rotate(9deg) scale(1.2)}
-      @keyframes impactFlash{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(0)}}
-      @keyframes impactWave{0%{width:2vmin;height:2vmin;opacity:1;border-width:5px}75%{opacity:.65}100%{width:180vmax;height:180vmax;opacity:0;border-width:1px}}
-      @keyframes debrisBlast{0%{opacity:0;transform:scale(.05) rotate(0)}15%{opacity:1}100%{opacity:0;transform:scale(2.8) rotate(32deg)}}
+      .jet-destruction-burst{position:fixed;inset:0;z-index:100000;pointer-events:none;
+      background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.95) 0,rgba(96,165,250,.55) 4%,rgba(124,58,237,.25) 12%,transparent 42%);animation:jetBurstFlash .85s ease-out forwards}
+      .jet-destruction-burst span,.jet-destruction-burst i,.jet-destruction-burst b{position:absolute;left:50%;top:48%;width:12vmin;height:12vmin;border:2px solid rgba(255,255,255,.9);border-radius:50%;transform:translate(-50%,-50%);animation:jetBurstRing .8s ease-out forwards}
+      .jet-destruction-burst i{animation-delay:.08s}.jet-destruction-burst b{animation-delay:.16s}
+      @keyframes jetBurstRing{to{width:145vmax;height:145vmax;opacity:0;border-width:1px}}
+      @keyframes jetBurstFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
     </style>
     """, height=0)
 
@@ -709,65 +703,187 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     overflow: visible !important;
 }
 
-.st-key-nav_mode div[data-testid="stButtonGroup"] {
-    width: min(100%, 390px) !important;
-    margin: 0 auto 1.2rem auto !important;
-    padding: 5px !important;
-    border-radius: 999px !important;
-    background: rgba(120, 120, 128, .24) !important;
-    border: 1px solid rgba(255,255,255,.10) !important;
-    box-shadow: inset 0 1px 3px rgba(0,0,0,.28), 0 8px 30px rgba(0,0,0,.18) !important;
-    gap: 4px !important;
+.st-key-nav_mode div[data-baseweb="button-group"] > button [data-testid="stMarkdownContainer"],
+.st-key-nav_mode div[data-baseweb="button-group"] > button p {
+    margin: 0 !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    white-space: nowrap !important;
+    line-height: 1.25 !important;
+    font-size: 0.98rem !important;
 }
-.st-key-nav_mode div[data-testid="stButtonGroup"] > button {
-    flex: 1 1 50% !important;
-    min-height: 42px !important;
-    border-radius: 999px !important;
-    border: 1px solid transparent !important;
-    background: transparent !important;
-    color: rgba(255,255,255,.72) !important;
-    box-shadow: none !important;
-    font-size: .91rem !important;
-    font-weight: 600 !important;
-    transition: background .42s cubic-bezier(.2,.8,.2,1), color .3s ease, box-shadow .42s ease, transform .42s ease !important;
-}
-.st-key-nav_mode div[data-testid="stButtonGroup"] > button p {margin:0!important;white-space:nowrap!important;font-size:.91rem!important;}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] {
-    background: linear-gradient(180deg,#fff 0%,#e9edf5 100%) !important;
-    color: #10131b !important;
-    border-color: rgba(255,255,255,.9) !important;
-    box-shadow: 0 2px 9px rgba(0,0,0,.24), inset 0 1px 0 #fff !important;
-    text-shadow: none !important;
-}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] p {color:#10131b!important;}
-.st-key-nav_mode div[data-testid="stButtonGroup"] > button:hover {background:rgba(255,255,255,.10)!important;color:#fff!important;}
-.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"]:hover {background:#fff!important;color:#10131b!important;}
 
-.st-key-tab_wrapper {transform-origin:50% 48%!important;will-change:transform,opacity,filter;}
-.st-key-tab_wrapper.jet-bh-suck{animation:jetBhSuckIn 1.42s cubic-bezier(.72,.01,.98,.35) forwards!important;}
-.st-key-tab_wrapper.jet-bh-emerge{animation:jetBhEmerge .9s cubic-bezier(.16,1,.3,1) forwards!important;}
-body.jet-cosmic-transition .main .block-container{animation:jetWholePageSuction 1.42s cubic-bezier(.72,.01,.98,.35) forwards!important;transform-origin:50% 48%;}
-body.jet-cosmic-transition .cosmic-nebula{animation:jetNebulaSuction 1.42s ease-in forwards!important;}
-@keyframes jetWholePageSuction{
-  0%{transform:scale(1) rotate(0) skew(0);filter:blur(0) brightness(1);opacity:1}
-  35%{transform:scale(.82) rotate(5deg) skew(-3deg);filter:blur(2px) brightness(.8);opacity:1}
-  68%{transform:scale(.34) rotate(-18deg) skew(8deg);filter:blur(12px) brightness(.45);opacity:.8}
-  100%{transform:scale(.008) rotate(75deg) skew(22deg);filter:blur(38px) brightness(0);opacity:0}
+.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"] {
+    background: rgba(255, 255, 255, 0.02) !important;
+    color: #64748b !important;
+    font-weight: 500 !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
 }
-@keyframes jetNebulaSuction{0%{transform:scale(1);opacity:1}100%{transform:scale(.015) rotate(80deg);filter:blur(45px);opacity:0}}
-@keyframes jetBhSuckIn{0%{transform:scale(1) rotate(0);opacity:1;filter:blur(0)}38%{transform:scale(.72) rotate(8deg);opacity:.9;filter:blur(3px)}72%{transform:scale(.22) rotate(-24deg);opacity:.65;filter:blur(15px)}100%{transform:scale(.004) rotate(95deg);opacity:0;filter:blur(40px)}}
-@keyframes jetBhEmerge{0%{transform:scale(.02) rotate(-30deg);opacity:0;filter:blur(25px)}65%{transform:scale(1.035);opacity:1;filter:blur(0)}100%{transform:scale(1);opacity:1}}
-#jet-blackhole-vortex{position:fixed;inset:0;pointer-events:none;z-index:99999;display:flex;align-items:center;justify-content:center;opacity:0;overflow:hidden;transition:opacity .12s linear;}
-#jet-blackhole-vortex.active{opacity:1;}
-#jet-blackhole-vortex .bh-dark-abyss{position:absolute;inset:-15%;background:radial-gradient(ellipse at center,rgba(0,0,0,.99) 0 17%,rgba(0,0,0,.94) 28%,rgba(1,3,15,.82) 50%,rgba(1,3,15,.25) 78%,transparent 100%);animation:abyssPull 1.5s ease-in forwards;}
-#jet-blackhole-vortex .bh-galaxy-spiral{position:absolute;width:230vmax;height:230vmax;opacity:1;filter:drop-shadow(0 0 28px rgba(96,165,250,.7));animation:jetGalaxySwirl 1.5s cubic-bezier(.5,0,.9,.4) forwards;}
-#jet-blackhole-vortex .bh-galaxy-dust{position:absolute;width:205vmax;height:205vmax;border-radius:50%;background:conic-gradient(from 0deg,transparent 0deg,rgba(59,130,246,.7) 28deg,rgba(255,255,255,.92) 52deg,rgba(139,92,246,.68) 82deg,transparent 125deg,rgba(56,189,248,.8) 190deg,rgba(255,255,255,.65) 220deg,transparent 285deg,rgba(129,140,248,.8) 330deg,transparent 360deg);mask:radial-gradient(circle,transparent 12%,#000 19%,#000 52%,transparent 73%);filter:blur(12px);animation:jetGalaxySwirl 1.25s linear infinite;}
-#jet-blackhole-vortex .bh-black-corona{position:absolute;width:min(66vmin,760px);height:min(66vmin,760px);border-radius:50%;background:radial-gradient(circle,#000 0 53%,rgba(0,0,0,.98) 63%,transparent 74%);box-shadow:0 0 70px 35px rgba(0,0,0,.98),0 0 130px 55px rgba(0,0,0,.9);animation:bhHorizonGrow 1.45s cubic-bezier(.5,0,.85,.35) forwards;}
-#jet-blackhole-vortex .bh-singularity{position:absolute;width:min(49vmin,570px);height:min(49vmin,570px);border-radius:50%;background:#000;border:2px solid rgba(220,235,255,.68);box-shadow:0 0 18px 8px rgba(255,255,255,.2),0 0 85px 45px #000,0 0 190px 100px rgba(0,0,0,.98);animation:bhCoreGrow 1.45s cubic-bezier(.5,0,.85,.35) forwards;}
-@keyframes jetGalaxySwirl{0%{transform:rotate(0) scale(1.2)}55%{transform:rotate(-430deg) scale(.9)}100%{transform:rotate(-980deg) scale(.015)}}
-@keyframes abyssPull{0%{transform:scale(1);opacity:0}15%{opacity:1}100%{transform:scale(.06);opacity:1}}
-@keyframes bhHorizonGrow{0%{transform:scale(.12) rotate(0)}55%{transform:scale(1.5) rotate(18deg)}100%{transform:scale(2.7) rotate(42deg)}}
-@keyframes bhCoreGrow{0%{transform:scale(.1)}55%{transform:scale(1.18)}100%{transform:scale(2.25)}}
+
+.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+.st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]:hover {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(148, 163, 184, 0.22) !important;
+}
+
+.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"] {
+    background: linear-gradient(135deg, #0a84ff 0%, #2563eb 55%, #4f46e5 100%) !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    border: 1px solid rgba(186, 230, 253, 0.65) !important;
+    box-shadow:
+        0 4px 22px rgba(10, 132, 255, 0.55),
+        0 0 16px rgba(56, 189, 248, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25) !important;
+}
+
+.st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"]::before {
+    content: none !important;
+    display: none !important;
+}
+
+.st-key-tab_wrapper {
+    transform-origin: center 35% !important;
+    will-change: transform, opacity, filter;
+}
+
+.st-key-tab_wrapper.jet-bh-suck {
+    animation: jetBhSuckIn 0.72s cubic-bezier(0.58, 0.04, 0.96, 0.36) forwards !important;
+}
+
+body.jet-cosmic-transition .main .block-container {
+    animation: jetWholePageSuction 0.72s cubic-bezier(0.58, 0.02, 0.92, 0.28) forwards !important;
+    transform-origin: 50% 48%;
+}
+body.jet-cosmic-transition .cosmic-nebula {
+    animation: jetNebulaSuction 0.72s ease-in forwards !important;
+}
+@keyframes jetWholePageSuction {
+    0% { transform: scale(1) rotate(0deg); filter: blur(0); opacity: 1; }
+    55% { transform: scale(.72) rotate(-5deg); filter: blur(5px); opacity: .85; }
+    100% { transform: scale(.025) rotate(-28deg); filter: blur(22px); opacity: 0; }
+}
+@keyframes jetNebulaSuction {
+    0% { transform: scale(1); filter: blur(0); opacity: 1; }
+    100% { transform: scale(.08) rotate(24deg); filter: blur(30px); opacity: 0; }
+}
+
+
+.st-key-tab_wrapper.jet-bh-emerge {
+    animation: jetBhEmerge 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+}
+
+@keyframes jetBhSuckIn {
+    0% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0px) brightness(1); }
+    45% { transform: scale(0.64) rotate(-10deg) skewX(4deg); opacity: 0.72; filter: blur(4px) brightness(0.85); }
+    100% { transform: scale(0.03) rotate(-32deg) skewX(10deg); opacity: 0; filter: blur(18px) brightness(0.25); }
+}
+
+@keyframes jetBhEmerge {
+    0% { transform: scale(0.05) rotate(22deg) skewX(-5deg); opacity: 0; filter: blur(14px) brightness(0.65); }
+    60% { transform: scale(1.015) rotate(-1deg); opacity: 0.97; filter: blur(0.5px) brightness(1.04); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0px) brightness(1); }
+}
+
+#jet-blackhole-vortex {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+#jet-blackhole-vortex.active {
+    opacity: 1;
+}
+
+#jet-blackhole-vortex .bh-dark-abyss {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(
+        circle at 50% 50%,
+        rgba(0, 0, 0, 0.96) 0%,
+        rgba(2, 4, 15, 0.84) 36%,
+        rgba(2, 4, 15, 0.42) 68%,
+        rgba(0, 0, 0, 0.14) 100%
+    );
+}
+
+#jet-blackhole-vortex .bh-galaxy-spiral {
+    position: absolute;
+    width: min(158vmin, 1500px);
+    height: min(158vmin, 1500px);
+    opacity: 0.92;
+    animation: jetGalaxySwirl 1.15s linear infinite;
+}
+
+#jet-blackhole-vortex .bh-galaxy-dust {
+    position: absolute;
+    width: min(132vmin, 1250px);
+    height: min(132vmin, 1250px);
+    border-radius: 50%;
+    background: conic-gradient(
+        from 0deg,
+        rgba(0, 0, 0, 0.95) 0deg,
+        rgba(99, 102, 241, 0.26) 40deg,
+        rgba(226, 232, 240, 0.24) 72deg,
+        rgba(0, 0, 0, 0.95) 125deg,
+        rgba(56, 189, 248, 0.22) 190deg,
+        rgba(192, 132, 252, 0.22) 235deg,
+        rgba(0, 0, 0, 0.95) 300deg,
+        rgba(148, 163, 184, 0.18) 335deg,
+        rgba(0, 0, 0, 0.95) 360deg
+    );
+    -webkit-mask: radial-gradient(circle, transparent 22%, #000 42%, #000 68%, transparent 96%);
+    mask: radial-gradient(circle, transparent 22%, #000 42%, #000 68%, transparent 96%);
+    filter: blur(18px);
+    animation: jetGalaxySwirl 0.85s linear infinite;
+}
+
+#jet-blackhole-vortex .bh-black-corona {
+    position: absolute;
+    width: min(88vmin, 820px);
+    height: min(88vmin, 820px);
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        #000000 46%,
+        rgba(0, 0, 0, 0.95) 66%,
+        transparent 100%
+    );
+}
+
+#jet-blackhole-vortex .bh-singularity {
+    position: absolute;
+    width: min(52vmin, 480px);
+    height: min(52vmin, 480px);
+    border-radius: 50%;
+    background: #000000;
+    border: 1.5px solid rgba(203, 213, 225, 0.38);
+    box-shadow:
+        0 0 26px rgba(148, 163, 184, 0.28),
+        0 0 85px 32px #000000,
+        inset 0 0 55px #000000;
+}
+
+@keyframes jetGalaxySwirl {
+    0% { transform: rotate(0deg) scale(1.06); }
+    50% { transform: rotate(-180deg) scale(0.88); }
+    100% { transform: rotate(-360deg) scale(0.72); }
+}
 
 .stButton>button {
     width: 100%;
@@ -962,14 +1078,14 @@ components.html(
                 overlay.id = "jet-blackhole-vortex";
                 doc.body.appendChild(overlay);
             }
-            if (overlay && overlay.dataset.vortexVer !== "3") {
-                overlay.dataset.vortexVer = "3";
+            if (overlay && overlay.dataset.vortexVer !== "2") {
+                overlay.dataset.vortexVer = "2";
                 overlay.innerHTML =
                     '<div class="bh-dark-abyss"></div>' +
                     '<div class="bh-galaxy-dust"></div>' +
                     buildGalaxySvg() +
                     '<div class="bh-black-corona"></div>' +
-                    '<div class="bh-singularity"></div>' + '<div class="bh-gravity-lens"></div>';
+                    '<div class="bh-singularity"></div>';
             }
             return overlay;
         }
@@ -992,14 +1108,14 @@ components.html(
                 parentWin.__jetBhEmergeTimer = setTimeout(function() {
                     const w = doc.querySelector(".st-key-tab_wrapper");
                     if (w) w.classList.remove("jet-bh-emerge");
-                }, 850);
+                }, 520);
             }
             if (overlay) {
                 clearTimeout(parentWin.__jetBhHideTimer);
                 parentWin.__jetBhHideTimer = setTimeout(function() {
                     const ov = doc.getElementById("jet-blackhole-vortex");
                     if (ov) ov.classList.remove("active");
-                }, 620);
+                }, 200);
             }
             doc.body.classList.remove("jet-cosmic-transition");
             parentWin.__jetBhWaitingPanel = false;
@@ -1057,7 +1173,7 @@ components.html(
                     doc.body.classList.remove("jet-cosmic-transition");
                     parentWin.__jetBhWaitingPanel = false;
                     parentWin.__jetBhAnimating = false;
-                }, 4200);
+                }, 2200);
 
                 setTimeout(function() {
                     const currentGroup = doc.querySelector('.st-key-nav_mode div[data-testid="stButtonGroup"]');
@@ -1070,7 +1186,7 @@ components.html(
                     } else {
                         finishBlackHoleEmerge();
                     }
-                }, 1380);
+                }, 680);
             }, true);
         }
 
@@ -1246,30 +1362,29 @@ with tab_wrapper:
 <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">프레젠테이션 PPT, PDF, 압축파일, 이미지 등 어떤 파일이든 드래그하여 놓으세요.</p>
 </div>""", unsafe_allow_html=True)
 
-                uploaded_files = st.file_uploader(
+                uploaded_file = st.file_uploader(
                     "파일을 드래그하거나 클릭하여 업로드",
                     type=None,
-                    accept_multiple_files=True,
-                    help="여러 파일 첨부 가능 · 전체 최대 1GB",
+                    help="최대 500MB까지 초고속 전송 지원",
                     label_visibility="collapsed",
                     key="file_uploader",
-                    max_upload_size=1024,
+                    max_upload_size=500,
                 )
 
-                if uploaded_files:
-                    total_upload_bytes = sum(f.size for f in uploaded_files)
-                    over_limit = total_upload_bytes > 1024 * 1024 * 1024
-                    st.markdown("<div class=\"file-info-box\" style=\"display:block;margin-bottom:1.2rem;\">", unsafe_allow_html=True)
-                    st.markdown(f"**{len(uploaded_files)}개 파일 선택됨** · {format_size(total_upload_bytes)} / 1GB", unsafe_allow_html=True)
-                    for selected in uploaded_files:
-                        st.markdown(
-                            f"<div style='color:#cbd5e1;font-size:.88rem;padding:3px 0;overflow-wrap:anywhere'>"
-                            f"{html.escape(selected.name)} <span style='color:#94a3b8'>· {format_size(selected.size)}</span></div>",
-                            unsafe_allow_html=True,
-                        )
-                    st.markdown("</div>", unsafe_allow_html=True)
-                    if over_limit:
-                        st.error("선택한 파일의 전체 용량이 1GB를 초과합니다.")
+                if uploaded_file is not None:
+                    icon, cat_name, _ = get_file_meta_info(uploaded_file.name)
+                    safe_uploaded_name = html.escape(uploaded_file.name)
+                    safe_icon = html.escape(icon)
+                    safe_cat = html.escape(cat_name)
+                    safe_size = html.escape(format_size(uploaded_file.size))
+
+                    st.markdown(f"""<div class="file-info-box" style="margin-bottom: 1.2rem;">
+<div class="file-icon-box">{safe_icon}</div>
+<div style="flex: 1; overflow: hidden;">
+<div style="font-weight: 600; color: #ffffff; font-size: 1.05rem;">{safe_uploaded_name}</div>
+<div style="color: #94a3b8; font-size: 0.85rem; margin-top: 3px;">{safe_cat} • {safe_size}</div>
+</div>
+</div>""", unsafe_allow_html=True)
 
                     st.markdown("""<div style="color: #e2e8f0; font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem;">⚙️ 보안 및 유효 시간 설정</div>""", unsafe_allow_html=True)
 
@@ -1297,26 +1412,15 @@ with tab_wrapper:
 
                     st.markdown("<br>", unsafe_allow_html=True)
 
-                    if st.button("✦ 우주로 초고속 발사 (코드 & QR 생성)", use_container_width=True, key="btn_launch", disabled=over_limit):
+                    if st.button("✦ 우주로 초고속 발사 (코드 & QR 생성)", use_container_width=True, key="btn_launch"):
                         with st.spinner("우주 전송 채널 암호화 및 4자리 코드 생성 중..."):
-                            if len(uploaded_files) == 1:
-                                transfer_name = uploaded_files[0].name
-                                file_bytes = uploaded_files[0].getvalue()
-                                transfer_type = uploaded_files[0].type or "application/octet-stream"
-                            else:
-                                archive_buffer = io.BytesIO()
-                                with zipfile.ZipFile(archive_buffer, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
-                                    for item in uploaded_files:
-                                        archive.writestr(item.name, item.getvalue())
-                                file_bytes = archive_buffer.getvalue()
-                                transfer_name = "JetSendStar_files.zip"
-                                transfer_type = "application/zip"
+                            file_bytes = uploaded_file.getvalue()
                             code = generate_unique_code()
                             expires_at = save_file_to_db(
                                 code=code,
-                                filename=transfer_name,
-                                filesize=len(file_bytes),
-                                filetype=transfer_type,
+                                filename=uploaded_file.name,
+                                filesize=uploaded_file.size,
+                                filetype=uploaded_file.type or "application/octet-stream",
                                 data_bytes=file_bytes,
                                 duration_minutes=duration_choice,
                                 burn=burn_choice,
@@ -1324,8 +1428,8 @@ with tab_wrapper:
 
                             st.session_state.sent_code = code
                             st.session_state.sent_file_meta = {
-                                "filename": transfer_name,
-                                "filesize": len(file_bytes),
+                                "filename": uploaded_file.name,
+                                "filesize": uploaded_file.size,
                                 "duration": duration_choice,
                                 "expires_at": expires_at,
                                 "burn": burn_choice,
@@ -1403,7 +1507,8 @@ with tab_wrapper:
                         record_download_in_db(target_code)
                         if file_record["burn_after_download"]:
                             show_destruction_burst()
-                            st.success("다운로드가 완료되었으며, 보안 설정에 따라 파일이 즉시 파기되었습니다.")
+                            st.balloons()
+                            st.success("🎉 다운로드가 완료되었으며, 보안 설정에 따라 파일이 우주에서 즉시 파기되었습니다!")
                         else:
                             st.balloons()
                             st.success("🎉 다운로드가 시작되었습니다! 성공적인 프레젠테이션 되세요.")
