@@ -2227,7 +2227,7 @@ with tab_wrapper:
                     "파일을 드래그하거나 클릭하여 업로드",
                     type=None,
                     accept_multiple_files=True,
-                    help=f"여러 파일을 한 번에 선택할 수 있어요 (최대 {MAX_TOTAL_MB}MB)",
+                    help=f"여러 파일을 한 번에 선택할 수 있어요 (합계 최대 {MAX_TOTAL_MB}MB)",
                     label_visibility="collapsed",
                     key="file_uploader",
                     max_upload_size=MAX_TOTAL_MB,
@@ -2236,7 +2236,7 @@ with tab_wrapper:
                 if uploaded_files:
                     total_size = sum(f.size for f in uploaded_files)
                     over_limit = total_size > MAX_TOTAL_BYTES
-                    selected_rows = 
+                    selected_rows = [{"filename": f.name, "filesize": f.size} for f in uploaded_files]
 
                     st.markdown(
                         '<div class="multi-file-head" style="margin-top: 0.2rem;">'
