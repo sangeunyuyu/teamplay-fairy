@@ -919,6 +919,46 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     .st-key-nav_mode div[data-baseweb="button-group"]::after { transition: none; }
 }
 
+
+/* 블랙홀 FX용 segmented 숨김 — 화면에는 단일 버튼만 */
+.st-key-nav_mode {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+.jet-mode-one-btn {
+    display: flex !important;
+    justify-content: center !important;
+    margin: 0 auto 1.25rem auto !important;
+}
+.jet-mode-one-btn div[data-testid="stButton"] {
+    width: auto !important;
+}
+.jet-mode-one-btn div[data-testid="stButton"] > button {
+    width: auto !important;
+    min-width: 148px !important;
+    padding: 0.6rem 1.75rem !important;
+    border-radius: 999px !important;
+    font-weight: 700 !important;
+    font-size: 0.98rem !important;
+    letter-spacing: 0.03em !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #f1f5f9 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+}
+.jet-mode-one-btn div[data-testid="stButton"] > button:hover {
+    border-color: rgba(52, 211, 153, 0.55) !important;
+    color: #fff !important;
+    box-shadow: 0 12px 30px rgba(16, 185, 129, 0.35), 0 0 22px rgba(52, 211, 153, 0.22) !important;
+    transform: translateY(-1px) !important;
+}
+
 /* ==========================================
    Black hole 전환 연출 (캔버스는 JS가 그림)
    ========================================== */
@@ -1474,7 +1514,7 @@ st.markdown("""<div class="apple-header">
 </div>""", unsafe_allow_html=True)
 
 # ==========================================
-# Mode Selection (Segmented Control)
+# Mode Selection — 단일 버튼 (내부 segmented는 블랙홀 FX용으로 유지, 화면에는 숨김)
 # ==========================================
 def handle_mode_change():
     picked = st.session_state.get("nav_mode")
@@ -1483,6 +1523,7 @@ def handle_mode_change():
     else:
         st.session_state.nav_mode = st.session_state.current_mode
 
+# 블랙홀 전환 엔진이 쓰는 segmented (CSS로 숨김)
 st.segmented_control(
     "전송 모드 선택",
     mode_options,
@@ -1492,9 +1533,15 @@ st.segmented_control(
     label_visibility="collapsed",
 )
 
+# 화면에 보이는 단일 토글 버튼: 반대 모드 이름 표시
+_next_label = "Receive" if st.session_state.current_mode == "Send" else "Send"
+st.markdown('<div class="jet-mode-one-btn">', unsafe_allow_html=True)
+st.button(_next_label, key="btn_mode_one", use_container_width=False)
+st.markdown("</div>", unsafe_allow_html=True)
+
 JET_FX_ENGINE = r"""function(window){
 "use strict";
-var VER = "v5";
+var VER = "v8";
 if (window.__jetFxVer === VER) { return; }
 window.__jetFxVer = VER;
 try { if (window.__jetSendGlobalObserver) { window.__jetSendGlobalObserver.disconnect(); } } catch (e) {}
@@ -2126,9 +2173,28 @@ function onNavClick(e) {
 
 function bindNav() {
   var g = getGroup();
-  if (!g || g.dataset.jetFxBound === "1") return;
-  g.dataset.jetFxBound = "1";
-  g.addEventListener("click", onNavClick, true);
+  if (g && g.dataset.jetFxBound !== "1") {
+    g.dataset.jetFxBound = "1";
+    g.addEventListener("click", onNavClick, true);
+  }
+  /* 단일 모드 버튼 → 숨겨진 segmented의 비활성 옵션 클릭 → 블랙홀 전환 유지 */
+  var one = document.querySelector('.jet-mode-one-btn button');
+  if (one && one.dataset.jetOneBound !== "1") {
+    one.dataset.jetOneBound = "1";
+    one.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      var g2 = getGroup();
+      if (!g2 || FX.busy) return;
+      var bs = Array.prototype.slice.call(g2.querySelectorAll("button"));
+      var target = null;
+      for (var i = 0; i < bs.length; i++) {
+        if (!isActiveBtn(bs[i])) { target = bs[i]; break; }
+      }
+      if (target) target.click();
+    }, true);
+  }
 }
 
 /* ---------- 4자리 코드 자동 조회 + 자리 입력 시 중력 빨림 효과 ---------- */
@@ -2261,7 +2327,7 @@ onDomUpdate();
 
 _FX_BOOT = """<script>
 (function () {
-  var p = window.parent, d = p.document, VER = "v5";
+  var p = window.parent, d = p.document, VER = "v8";
   var ENGINE = __ENGINE__;
   if (p.__jetFxVer === VER) { if (p.__jetFx && p.__jetFx.kick) { p.__jetFx.kick(); } return; }
   try {
