@@ -2091,7 +2091,7 @@ with tab_wrapper:
             else:
                 st.markdown(f"""<div class="glass-card">
 <h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📤 Drop Here</h3>
-<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">어떤 파일이든<b>여러 개를 한꺼번에</b> 드래그하세요. (최대 {MAX_TOTAL_MB}MB)</p>
+<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">어떤 파일이든 <b>여러 개를 한꺼번에</b> 드래그하세요. (최대 {MAX_TOTAL_MB}MB)</p>
 </div>""", unsafe_allow_html=True)
 
                 uploaded_files = st.file_uploader(
@@ -2318,7 +2318,7 @@ with tab_wrapper:
                     st.markdown(f"""<div class="glass-card" style="border-color: rgba(239, 68, 68, 0.4); text-align: center;">
 <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌌</div>
 <h4 style="color: #f87171; margin-top: 0; font-size: 1.15rem;">파일을 찾을 수 없습니다</h4>
-<p style="color: #94a3b8; font-size: 0.9rem; margin: 0.5rem 0 0 0;">코드 [<b>{safe_target_code}</b>]에 해당하는 파일이 없거나, 유효시간이 만료되어 우주 너머로 안전하게 파기되었습니다.<br>4자리 코드를 다시 확인해 주세요.</p>
+<p style="color: #94a3b8; font-size: 0.9rem; margin: 0.5rem 0 0 0;">코드 [<b>{safe_target_code}</b>]에 해당하는 파일이 없거나, 유효시간이 만료되어 안전하게 즉시 파기되었습니다.<br>4자리 코드를 다시 확인해 주세요.</p>
 </div>""", unsafe_allow_html=True)
 
             elif target_code and len(target_code) < 4:
@@ -2331,4 +2331,5 @@ footer_container = st.container(key="app_footer_container")
 with footer_container:
     st.markdown("""<div class="jet-send-footer" style="text-align: center; margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #64748b; font-size: 0.8rem; letter-spacing: -0.01em;">
 Jet Send Star © 2026 • Designed by SANG EUN YU
+Contact: korean5474@naver.com 
 </div>""", unsafe_allow_html=True)
