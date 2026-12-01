@@ -233,6 +233,25 @@ def get_file_meta_info(filename):
     else:
         return "📁", "일반 파일", "#64748b"
 
+def show_destruction_burst():
+    """Play a brief cinematic starburst when a one-time file is destroyed."""
+    components.html("""
+    <script>(function(){
+      const d=window.parent.document;
+      const x=d.createElement('div'); x.className='jet-destruction-burst';
+      x.innerHTML='<span></span><i></i><b></b>'; d.body.appendChild(x);
+      setTimeout(()=>x.remove(),1100);
+    })();</script>
+    <style>
+      .jet-destruction-burst{position:fixed;inset:0;z-index:100000;pointer-events:none;
+      background:radial-gradient(circle at 50% 48%,rgba(255,255,255,.95) 0,rgba(96,165,250,.55) 4%,rgba(124,58,237,.25) 12%,transparent 42%);animation:jetBurstFlash .85s ease-out forwards}
+      .jet-destruction-burst span,.jet-destruction-burst i,.jet-destruction-burst b{position:absolute;left:50%;top:48%;width:12vmin;height:12vmin;border:2px solid rgba(255,255,255,.9);border-radius:50%;transform:translate(-50%,-50%);animation:jetBurstRing .8s ease-out forwards}
+      .jet-destruction-burst i{animation-delay:.08s}.jet-destruction-burst b{animation-delay:.16s}
+      @keyframes jetBurstRing{to{width:145vmax;height:145vmax;opacity:0;border-width:1px}}
+      @keyframes jetBurstFlash{0%{opacity:0}12%{opacity:1}100%{opacity:0}}
+    </style>
+    """, height=0)
+
 def generate_qr_image(url_string):
     qr = qrcode.QRCode(
         version=1,
@@ -648,9 +667,9 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     flex-wrap: nowrap !important;
     align-items: stretch !important;
     width: 100% !important;
-    gap: 6px !important;
-    padding: 6px !important;
-    background: rgba(9, 13, 28, 0.9) !important;
+    gap: 4px !important;
+    padding: 5px !important;
+    background: rgba(9, 13, 28, 0.92) !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 999px !important;
     backdrop-filter: blur(24px) saturate(160%) !important;
@@ -667,7 +686,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     flex: 1 1 0 !important;
     min-width: 0 !important;
     width: auto !important;
-    min-height: 48px !important;
+    min-height: 50px !important;
     height: auto !important;
     padding: 0.65rem 1.1rem !important;
     margin: 0 !important;
@@ -675,7 +694,7 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 10px !important;
+    gap: 0 !important;
     white-space: nowrap !important;
     font-size: 0.98rem !important;
     letter-spacing: -0.01em !important;
@@ -705,13 +724,8 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]::before {
-    content: "" !important;
-    width: 9px !important;
-    height: 9px !important;
-    border-radius: 50% !important;
-    background: rgba(100, 116, 139, 0.35) !important;
-    border: 1px solid rgba(148, 163, 184, 0.35) !important;
-    flex-shrink: 0 !important;
+    content: none !important;
+    display: none !important;
 }
 
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_control"]:hover {
@@ -733,13 +747,8 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 .st-key-nav_mode button[data-testid="stBaseButton-segmented_controlActive"]::before {
-    content: "" !important;
-    width: 9px !important;
-    height: 9px !important;
-    border-radius: 50% !important;
-    background: #34d399 !important;
-    box-shadow: 0 0 10px #34d399, 0 0 0 2px rgba(255, 255, 255, 0.38) !important;
-    flex-shrink: 0 !important;
+    content: none !important;
+    display: none !important;
 }
 
 .st-key-tab_wrapper {
@@ -748,11 +757,29 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 .st-key-tab_wrapper.jet-bh-suck {
-    animation: jetBhSuckIn 0.36s cubic-bezier(0.58, 0.04, 0.96, 0.36) forwards !important;
+    animation: jetBhSuckIn 0.72s cubic-bezier(0.58, 0.04, 0.96, 0.36) forwards !important;
 }
 
+body.jet-cosmic-transition .main .block-container {
+    animation: jetWholePageSuction 0.72s cubic-bezier(0.58, 0.02, 0.92, 0.28) forwards !important;
+    transform-origin: 50% 48%;
+}
+body.jet-cosmic-transition .cosmic-nebula {
+    animation: jetNebulaSuction 0.72s ease-in forwards !important;
+}
+@keyframes jetWholePageSuction {
+    0% { transform: scale(1) rotate(0deg); filter: blur(0); opacity: 1; }
+    55% { transform: scale(.72) rotate(-5deg); filter: blur(5px); opacity: .85; }
+    100% { transform: scale(.025) rotate(-28deg); filter: blur(22px); opacity: 0; }
+}
+@keyframes jetNebulaSuction {
+    0% { transform: scale(1); filter: blur(0); opacity: 1; }
+    100% { transform: scale(.08) rotate(24deg); filter: blur(30px); opacity: 0; }
+}
+
+
 .st-key-tab_wrapper.jet-bh-emerge {
-    animation: jetBhEmerge 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+    animation: jetBhEmerge 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
 }
 
 @keyframes jetBhSuckIn {
@@ -797,16 +824,16 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 
 #jet-blackhole-vortex .bh-galaxy-spiral {
     position: absolute;
-    width: min(94vmin, 720px);
-    height: min(94vmin, 720px);
+    width: min(158vmin, 1500px);
+    height: min(158vmin, 1500px);
     opacity: 0.92;
     animation: jetGalaxySwirl 1.15s linear infinite;
 }
 
 #jet-blackhole-vortex .bh-galaxy-dust {
     position: absolute;
-    width: min(76vmin, 560px);
-    height: min(76vmin, 560px);
+    width: min(132vmin, 1250px);
+    height: min(132vmin, 1250px);
     border-radius: 50%;
     background: conic-gradient(
         from 0deg,
@@ -828,8 +855,8 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 
 #jet-blackhole-vortex .bh-black-corona {
     position: absolute;
-    width: min(56vmin, 380px);
-    height: min(56vmin, 380px);
+    width: min(88vmin, 820px);
+    height: min(88vmin, 820px);
     border-radius: 50%;
     background: radial-gradient(
         circle,
@@ -841,8 +868,8 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 
 #jet-blackhole-vortex .bh-singularity {
     position: absolute;
-    width: min(34vmin, 230px);
-    height: min(34vmin, 230px);
+    width: min(52vmin, 480px);
+    height: min(52vmin, 480px);
     border-radius: 50%;
     background: #000000;
     border: 1.5px solid rgba(203, 213, 225, 0.38);
@@ -910,6 +937,18 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
+
+/* Desktop-matched mobile layout */
+@media (max-width: 640px) {
+    .main .block-container { max-width: 740px !important; padding: 1rem 1rem 2.5rem !important; }
+    .apple-header { padding: 1rem .25rem; margin-bottom: 1rem; }
+    .brand-title { font-size: clamp(2rem, 8vw, 2.8rem) !important; letter-spacing: -.035em !important; color: #fff !important; }
+    .brand-subtitle { font-size: .95rem !important; line-height: 1.55 !important; }
+    .glass-card { padding: 1.25rem !important; border-radius: 21px !important; }
+    .st-key-nav_mode div[data-baseweb="button-group"] > button { min-height: 48px !important; padding: .6rem .35rem !important; font-size: .88rem !important; }
+    .st-key-nav_mode div[data-baseweb="button-group"] > button p { font-size: .88rem !important; }
+}
+
 </style>
 
 <div class="cosmic-nebula">
@@ -928,7 +967,16 @@ st.markdown(COSMIC_CSS, unsafe_allow_html=True)
 # ==========================================
 # State Management & URL Parameters
 # ==========================================
-mode_options = ["🚀 파일 보내기 (Send)", "📥 파일 받기 (Receive)"]
+mode_options = ["파일 보내기 (Send)", "파일 받기 (Receive)"]
+
+# Migrate older session labels after the icon-free switch redesign.
+_mode_migration = {
+    "🚀 파일 보내기 (Send)": "파일 보내기 (Send)",
+    "📥 파일 받기 (Receive)": "파일 받기 (Receive)",
+}
+for _state_key in ("current_mode", "nav_mode"):
+    if st.session_state.get(_state_key) in _mode_migration:
+        st.session_state[_state_key] = _mode_migration[st.session_state[_state_key]]
 
 url_code = ""
 if "code" in st.query_params:
@@ -937,12 +985,12 @@ if "code" in st.query_params:
         url_code = raw_code
 
 if "current_mode" not in st.session_state:
-    st.session_state.current_mode = "📥 파일 받기 (Receive)" if url_code else "🚀 파일 보내기 (Send)"
+    st.session_state.current_mode = "파일 받기 (Receive)" if url_code else "파일 보내기 (Send)"
 
 if url_code and st.session_state.get("_applied_url_code") != url_code:
     st.session_state._applied_url_code = url_code
-    st.session_state.current_mode = "📥 파일 받기 (Receive)"
-    st.session_state.nav_mode = "📥 파일 받기 (Receive)"
+    st.session_state.current_mode = "파일 받기 (Receive)"
+    st.session_state.nav_mode = "파일 받기 (Receive)"
     st.session_state.receive_code_input = url_code
 
 if "nav_mode" not in st.session_state or st.session_state.nav_mode not in mode_options:
@@ -1069,6 +1117,7 @@ components.html(
                     if (ov) ov.classList.remove("active");
                 }, 200);
             }
+            doc.body.classList.remove("jet-cosmic-transition");
             parentWin.__jetBhWaitingPanel = false;
             parentWin.__jetBhAnimating = false;
         }
@@ -1105,6 +1154,7 @@ components.html(
                 const overlay = ensureVortexOverlay();
                 const wrapper = doc.querySelector(".st-key-tab_wrapper");
                 if (overlay) overlay.classList.add("active");
+                doc.body.classList.add("jet-cosmic-transition");
                 if (wrapper) {
                     wrapper.classList.remove("jet-bh-emerge");
                     void wrapper.offsetWidth;
@@ -1120,9 +1170,10 @@ components.html(
                     const ov = doc.getElementById("jet-blackhole-vortex");
                     if (w) w.classList.remove("jet-bh-suck", "jet-bh-emerge");
                     if (ov) ov.classList.remove("active");
+                    doc.body.classList.remove("jet-cosmic-transition");
                     parentWin.__jetBhWaitingPanel = false;
                     parentWin.__jetBhAnimating = false;
-                }, 1400);
+                }, 2200);
 
                 setTimeout(function() {
                     const currentGroup = doc.querySelector('.st-key-nav_mode div[data-testid="stButtonGroup"]');
@@ -1135,7 +1186,7 @@ components.html(
                     } else {
                         finishBlackHoleEmerge();
                     }
-                }, 330);
+                }, 680);
             }, true);
         }
 
@@ -1201,7 +1252,7 @@ with tab_wrapper:
     # ==========================================
     # 1. SEND MODE (파일 보내기)
     # ==========================================
-    if st.session_state.current_mode == "🚀 파일 보내기 (Send)":
+    if st.session_state.current_mode == "파일 보내기 (Send)":
         with st.container(key="send_panel"):
             if st.session_state.sent_code:
                 meta = st.session_state.sent_file_meta
@@ -1294,6 +1345,7 @@ with tab_wrapper:
                         delete_file_from_db(active_code)
                         st.session_state.sent_code = None
                         st.session_state.sent_file_meta = None
+                        show_destruction_burst()
                         st.toast("파일이 영구적으로 파기되었습니다.", icon="🗑️")
                         time.sleep(0.3)
                         st.rerun()
@@ -1316,6 +1368,7 @@ with tab_wrapper:
                     help="최대 500MB까지 초고속 전송 지원",
                     label_visibility="collapsed",
                     key="file_uploader",
+                    max_upload_size=500,
                 )
 
                 if uploaded_file is not None:
@@ -1387,7 +1440,7 @@ with tab_wrapper:
     # ==========================================
     # 2. RECEIVE MODE (파일 받기)
     # ==========================================
-    elif st.session_state.current_mode == "📥 파일 받기 (Receive)":
+    elif st.session_state.current_mode == "파일 받기 (Receive)":
         with st.container(key="receive_panel"):
             st.markdown("""<div class="glass-card">
 <h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📥 파일 수신 (로그인 없음)</h3>
@@ -1453,6 +1506,7 @@ with tab_wrapper:
                     if download_clicked:
                         record_download_in_db(target_code)
                         if file_record["burn_after_download"]:
+                            show_destruction_burst()
                             st.balloons()
                             st.success("🎉 다운로드가 완료되었으며, 보안 설정에 따라 파일이 우주에서 즉시 파기되었습니다!")
                         else:
