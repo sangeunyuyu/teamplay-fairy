@@ -4,13 +4,11 @@ import sqlite3
 import random
 import time
 import io
-import os
 import html
 import socket
 import ipaddress
 from urllib.parse import urlparse
 import qrcode
-from datetime import datetime
 
 # ==========================================
 # Page Configuration & Metadata
@@ -82,6 +80,16 @@ def save_file_to_db(code, filename, filesize, filetype, data_bytes, duration_min
     conn.close()
     return expires_at
 
+def delete_file_from_db(code):
+    try:
+        conn = sqlite3.connect(DB_PATH, timeout=10.0)
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM files WHERE code = ?", (code,))
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
 def get_file_from_db(code):
     cleanup_expired()
     now = time.time()
@@ -107,7 +115,7 @@ def get_file_from_db(code):
             "created_at": row[5],
             "expires_at": row[6],
             "burn_after_download": bool(row[7]),
-            "downloads_count": row[8]
+            "downloads_count": row[8],
         }
     return None
 
@@ -128,17 +136,6 @@ def record_download_in_db(code):
     except Exception:
         pass
 
-def delete_file_from_db(code):
-    try:
-        conn = sqlite3.connect(DB_PATH, timeout=10.0)
-        cursor = conn.cursor()
-        cursor.execute("DELETE FROM files WHERE code = ?", (code,))
-        conn.commit()
-        conn.close()
-    except Exception:
-        pass
-
-# Initialize database
 init_db()
 
 # ==========================================
@@ -147,18 +144,18 @@ init_db()
 def get_local_ip():
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(('8.8.8.8', 80))
+        s.connect(("8.8.8.8", 80))
         ip = s.getsockname()[0]
         s.close()
         return ip
     except Exception:
-        return 'localhost'
+        return "localhost"
 
 def is_local_or_private_host(host):
     if not host:
         return True
     lowered = host.lower()
-    if lowered in ('localhost', '127.0.0.1', '::1', '0.0.0.0'):
+    if lowered in ("localhost", "127.0.0.1", "::1", "0.0.0.0"):
         return True
     try:
         ip_obj = ipaddress.ip_address(host)
@@ -167,7 +164,6 @@ def is_local_or_private_host(host):
         return False
 
 def get_app_base_url():
-    """Return (base_url, is_public) using the current browser request URL or headers."""
     try:
         ctx_url = getattr(st.context, "url", None)
         if ctx_url:
@@ -212,27 +208,27 @@ def get_app_base_url():
 def format_size(bytes_size):
     if bytes_size is None or bytes_size < 0:
         return "0 B"
-    for unit in ['B', 'KB', 'MB', 'GB']:
+    for unit in ["B", "KB", "MB", "GB"]:
         if bytes_size < 1024.0:
             return f"{bytes_size:.1f} {unit}"
         bytes_size /= 1024.0
     return f"{bytes_size:.1f} TB"
 
 def get_file_meta_info(filename):
-    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
-    if ext in ['ppt', 'pptx', 'key']:
+    ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if ext in ["ppt", "pptx", "key"]:
         return "📊", "프레젠테이션 슬라이드", "#f97316"
-    elif ext in ['pdf']:
+    elif ext in ["pdf"]:
         return "📕", "PDF 문서", "#ef4444"
-    elif ext in ['doc', 'docx', 'hwp', 'txt']:
+    elif ext in ["doc", "docx", "hwp", "txt"]:
         return "📝", "텍스트 / 워드 문서", "#3b82f6"
-    elif ext in ['zip', 'rar', '7z', 'tar', 'gz']:
+    elif ext in ["zip", "rar", "7z", "tar", "gz"]:
         return "📦", "압축 파일", "#a855f7"
-    elif ext in ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg']:
+    elif ext in ["png", "jpg", "jpeg", "gif", "webp", "svg"]:
         return "🖼️", "이미지 파일", "#10b981"
-    elif ext in ['mp4', 'mov', 'avi', 'mkv']:
+    elif ext in ["mp4", "mov", "avi", "mkv"]:
         return "🎬", "동영상 미디어", "#ec4899"
-    elif ext in ['mp3', 'wav', 'm4a', 'flac']:
+    elif ext in ["mp3", "wav", "m4a", "flac"]:
         return "🎵", "오디오 파일", "#06b6d4"
     else:
         return "📁", "일반 파일", "#64748b"
@@ -255,9 +251,7 @@ def generate_qr_image(url_string):
 # ==========================================
 # Apple-Grade Cosmic Glassmorphism CSS
 # ==========================================
-COSMIC_CSS = """
-<style>
-/* Reset & Base Fonts */
+COSMIC_CSS = """<style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap');
 
 html, body, [class*="css"] {
@@ -265,7 +259,6 @@ html, body, [class*="css"] {
     color: #f8fafc;
 }
 
-/* Deep Space Animated Canvas / Background */
 .stApp {
     background: radial-gradient(ellipse at 50% 100%, #0d1224 0%, #060813 50%, #020308 100%) !important;
     background-attachment: fixed !important;
@@ -276,7 +269,6 @@ header[data-testid="stHeader"] {
     background: transparent !important;
 }
 
-/* Cosmic Milky Way / Nebula Layers */
 .cosmic-nebula {
     position: fixed;
     top: 0;
@@ -330,7 +322,6 @@ header[data-testid="stHeader"] {
     100% { transform: translate(-20px, 50px) scale(0.95); }
 }
 
-/* Animated Shooting Stars */
 .shooting-star-1, .shooting-star-2, .shooting-star-3 {
     position: fixed;
     height: 2px;
@@ -387,7 +378,6 @@ header[data-testid="stHeader"] {
     100% { transform: translate(-350px, 218px) rotate(-32deg); opacity: 0; }
 }
 
-/* Twinkling Starfield */
 .stars-overlay {
     position: fixed;
     top: 0;
@@ -396,7 +386,7 @@ header[data-testid="stHeader"] {
     height: 100%;
     pointer-events: none;
     z-index: 0;
-    background-image: 
+    background-image:
         radial-gradient(1.5px 1.5px at 20px 30px, #ffffff, rgba(0,0,0,0)),
         radial-gradient(1.2px 1.2px at 90px 140px, #e2e8f0, rgba(0,0,0,0)),
         radial-gradient(2px 2px at 150px 70px, #ffffff, rgba(0,0,0,0)),
@@ -423,7 +413,6 @@ header[data-testid="stHeader"] {
     100% { opacity: 0.70; }
 }
 
-/* Main Container */
 .main .block-container {
     max-width: 740px !important;
     padding-top: 1.5rem !important;
@@ -432,7 +421,6 @@ header[data-testid="stHeader"] {
     z-index: 1;
 }
 
-/* Apple Header */
 .apple-header {
     text-align: center;
     margin-bottom: 1.6rem;
@@ -484,7 +472,6 @@ header[data-testid="stHeader"] {
     line-height: 1.55;
 }
 
-/* Glassmorphism Card Style */
 .glass-card {
     background: rgba(15, 23, 42, 0.65);
     backdrop-filter: blur(28px) saturate(180%);
@@ -508,7 +495,6 @@ header[data-testid="stHeader"] {
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
 }
 
-/* 4-Digit Cosmic Code Presentation */
 .code-display-wrap {
     text-align: center;
     padding: 1.2rem 0.5rem;
@@ -539,7 +525,6 @@ header[data-testid="stHeader"] {
     text-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
 }
 
-/* Meta Pill Badges */
 .pill-badge {
     display: inline-flex;
     align-items: center;
@@ -565,7 +550,6 @@ header[data-testid="stHeader"] {
     color: #a7f3d0;
 }
 
-/* File Info Row */
 .file-info-box {
     display: flex;
     align-items: center;
@@ -589,7 +573,6 @@ header[data-testid="stHeader"] {
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Text inputs (dark glass, crisp contrast in both light & dark OS themes) */
 div[data-testid="stTextInput"] div[data-baseweb="input"],
 div[data-testid="stTextInput"] div[data-baseweb="base-input"] {
     background: rgba(15, 23, 42, 0.92) !important;
@@ -619,7 +602,6 @@ div[data-testid="stTextInput"] input::placeholder {
     -webkit-text-fill-color: rgba(148, 163, 184, 0.65) !important;
 }
 
-/* Centered 4-digit PIN input */
 div[data-testid="stTextInput"]:has(input[aria-label="4자리 전송 코드 입력"]) div[data-baseweb="input"],
 div[data-testid="stTextInput"]:has(input[aria-label="4자리 전송 코드 입력"]) div[data-baseweb="base-input"] {
     background: rgba(15, 23, 42, 0.95) !important;
@@ -642,7 +624,6 @@ div[data-testid="stTextInput"] input[aria-label="4자리 전송 코드 입력"] 
     text-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
 }
 
-/* Hide helper zero-height iframe spacing */
 div[data-testid="stCustomComponentV1"]:has(iframe[height="0"]),
 div.element-container:has(iframe[height="0"]) {
     display: none !important;
@@ -651,13 +632,11 @@ div.element-container:has(iframe[height="0"]) {
     height: 0 !important;
 }
 
-/* Guarantee only one footer is ever visible across tab switches */
 div[data-testid="stElementContainer"]:has(.jet-send-footer) ~ div[data-testid="stElementContainer"]:has(.jet-send-footer),
 div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-send-footer) {
     display: none !important;
 }
 
-/* Apple Settings-Style Cosmic Toggle Switcher */
 .st-key-nav_mode div[data-testid="stButtonGroup"] {
     width: 100% !important;
     display: block !important;
@@ -763,7 +742,6 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     flex-shrink: 0 !important;
 }
 
-/* Large Black Hole + Milky Way Galaxy Vortex Tab Transition */
 .st-key-tab_wrapper {
     transform-origin: center 35% !important;
     will-change: transform, opacity, filter;
@@ -778,39 +756,15 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
 }
 
 @keyframes jetBhSuckIn {
-    0% {
-        transform: scale(1) rotate(0deg);
-        opacity: 1;
-        filter: blur(0px) brightness(1);
-    }
-    45% {
-        transform: scale(0.64) rotate(-10deg) skewX(4deg);
-        opacity: 0.72;
-        filter: blur(4px) brightness(0.85);
-    }
-    100% {
-        transform: scale(0.03) rotate(-32deg) skewX(10deg);
-        opacity: 0;
-        filter: blur(18px) brightness(0.25);
-    }
+    0% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0px) brightness(1); }
+    45% { transform: scale(0.64) rotate(-10deg) skewX(4deg); opacity: 0.72; filter: blur(4px) brightness(0.85); }
+    100% { transform: scale(0.03) rotate(-32deg) skewX(10deg); opacity: 0; filter: blur(18px) brightness(0.25); }
 }
 
 @keyframes jetBhEmerge {
-    0% {
-        transform: scale(0.05) rotate(22deg) skewX(-5deg);
-        opacity: 0;
-        filter: blur(14px) brightness(0.65);
-    }
-    60% {
-        transform: scale(1.015) rotate(-1deg);
-        opacity: 0.97;
-        filter: blur(0.5px) brightness(1.04);
-    }
-    100% {
-        transform: scale(1) rotate(0deg);
-        opacity: 1;
-        filter: blur(0px) brightness(1);
-    }
+    0% { transform: scale(0.05) rotate(22deg) skewX(-5deg); opacity: 0; filter: blur(14px) brightness(0.65); }
+    60% { transform: scale(1.015) rotate(-1deg); opacity: 0.97; filter: blur(0.5px) brightness(1.04); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0px) brightness(1); }
 }
 
 #jet-blackhole-vortex {
@@ -904,7 +858,6 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     100% { transform: rotate(-360deg) scale(0.72); }
 }
 
-/* Streamlit Button Styling */
 .stButton>button {
     width: 100%;
     border-radius: 16px !important;
@@ -942,7 +895,6 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     box-shadow: 0 16px 40px -5px rgba(16, 185, 129, 0.7) !important;
 }
 
-/* File Uploader Custom Dark Glass */
 [data-testid="stFileUploader"] {
     background: rgba(255, 255, 255, 0.03) !important;
     border: 1.5px dashed rgba(255, 255, 255, 0.2) !important;
@@ -956,12 +908,10 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     background: rgba(56, 189, 248, 0.04) !important;
 }
 
-/* Hide streamlit default chrome */
 #MainMenu {visibility: hidden;}
 footer {visibility: hidden;}
 </style>
 
-<!-- Animated Cosmic Background Elements -->
 <div class="cosmic-nebula">
     <div class="nebula-glow-1"></div>
     <div class="nebula-glow-2"></div>
@@ -1008,21 +958,13 @@ if st.session_state.pop("just_launched", False):
     st.toast("파일이 성공적으로 우주에 등록되었습니다! 🚀", icon="🚀")
 
 # ==========================================
-# Apple-Inspired Sleek Header
+# Header
 # ==========================================
-st.markdown("""
-<div class="apple-header">
-    <div class="logo-badge">
-        <span class="logo-badge-dot"></span>
-        <span>Zero-Login Secure Transfer</span>
-    </div>
-    <h1 class="brand-title">✦ JET SEND STAR</h1>
-    <p class="brand-subtitle">
-        우주처럼 빠르고 가벼운 1회용 무로그인 파일 전송<br>
-        USB나 이메일 로그인 없이, <b>4자리 코드</b>나 <b>QR</b>로 발표 컴퓨터에서 즉시 다운로드하세요.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+st.markdown("""<div class="apple-header">
+<div class="logo-badge"><span class="logo-badge-dot"></span><span>Zero-Login Secure Transfer</span></div>
+<h1 class="brand-title">✦ JET SEND STAR</h1>
+<p class="brand-subtitle">우주처럼 빠르고 가벼운 1회용 무로그인 파일 전송<br>USB나 이메일 로그인 없이, <b>4자리 코드</b>나 <b>QR</b>로 발표 컴퓨터에서 즉시 다운로드하세요.</p>
+</div>""", unsafe_allow_html=True)
 
 # ==========================================
 # Mode Selection (Segmented Control)
@@ -1040,7 +982,7 @@ st.segmented_control(
     selection_mode="single",
     key="nav_mode",
     on_change=handle_mode_change,
-    label_visibility="collapsed"
+    label_visibility="collapsed",
 )
 
 components.html(
@@ -1261,22 +1203,20 @@ with tab_wrapper:
     # ==========================================
     if st.session_state.current_mode == "🚀 파일 보내기 (Send)":
         with st.container(key="send_panel"):
-            # If a file was just sent and still active in session
             if st.session_state.sent_code:
                 meta = st.session_state.sent_file_meta
                 active_code = st.session_state.sent_code
-                
-                # Verify still in db
+
                 db_file = get_file_from_db(active_code)
                 if not db_file:
                     st.session_state.sent_code = None
                     st.session_state.sent_file_meta = None
                     st.rerun()
-                    
+
                 remaining_seconds = max(0, int(meta["expires_at"] - time.time()))
                 rem_min = remaining_seconds // 60
                 rem_sec = remaining_seconds % 60
-                
+
                 icon, cat_name, _ = get_file_meta_info(meta["filename"])
                 detected_base_url, is_public_url = get_app_base_url()
                 custom_base = st.session_state.get("custom_base_url", "").strip().rstrip("/")
@@ -1291,83 +1231,64 @@ with tab_wrapper:
 
                 transfer_url = f"{active_base_url}/?code={active_code}"
                 qr_bytes = generate_qr_image(transfer_url)
-                
+
                 safe_filename = html.escape(meta["filename"])
-                st.markdown(f"""
-                <div class="glass-card">
-                    <div style="text-align: center;">
-                        <span class="pill-badge pill-badge-success">✨ 우주 전송 준비 완료</span>
-                        <h2 style="font-size: 1.6rem; margin: 0.8rem 0 0.3rem 0; color: #ffffff;">4자리 전송 코드 발급</h2>
-                        <p style="color: #94a3b8; font-size: 0.95rem; margin-bottom: 0.8rem;">
-                            수신자 컴퓨터에서 아래 4자리 코드를 입력하거나 스마트폰 QR로 즉시 다운로드하세요.
-                        </p>
-                    </div>
-                    
-                    <div class="code-display-wrap">
-                        <div class="code-boxes">
-                            <div class="code-digit">{active_code[0]}</div>
-                            <div class="code-digit">{active_code[1]}</div>
-                            <div class="code-digit">{active_code[2]}</div>
-                            <div class="code-digit">{active_code[3]}</div>
-                        </div>
-                        <div style="margin-top: 0.5rem;">
-                            <span class="pill-badge pill-badge-warning">
-                                ⏱️ 만료까지 남은 시간: {rem_min:02d}분 {rem_sec:02d}초
-                            </span>
-                        </div>
-                    </div>
-                    
-                    <div class="file-info-box">
-                        <div class="file-icon-box">{icon}</div>
-                        <div style="flex: 1; overflow: hidden;">
-                            <div style="font-weight: 600; color: #f8fafc; font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">
-                                {safe_filename}
-                            </div>
-                            <div style="color: #94a3b8; font-size: 0.85rem; margin-top: 3px;">
-                                {cat_name} • {format_size(meta["filesize"])} • {meta["duration"]}분 유효
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
-                
-                # QR Code and direct link
+                safe_icon = html.escape(icon)
+                safe_cat = html.escape(cat_name)
+                safe_size = html.escape(format_size(meta["filesize"]))
+
+                st.markdown(f"""<div class="glass-card">
+<div style="text-align: center;">
+<span class="pill-badge pill-badge-success">✨ 우주 전송 준비 완료</span>
+<h2 style="font-size: 1.6rem; margin: 0.8rem 0 0.3rem 0; color: #ffffff;">4자리 전송 코드 발급</h2>
+<p style="color: #94a3b8; font-size: 0.95rem; margin-bottom: 0.8rem;">수신자 컴퓨터에서 아래 4자리 코드를 입력하거나 스마트폰 QR로 즉시 다운로드하세요.</p>
+</div>
+<div class="code-display-wrap">
+<div class="code-boxes">
+<div class="code-digit">{active_code[0]}</div>
+<div class="code-digit">{active_code[1]}</div>
+<div class="code-digit">{active_code[2]}</div>
+<div class="code-digit">{active_code[3]}</div>
+</div>
+<div style="margin-top: 0.5rem;">
+<span class="pill-badge pill-badge-warning">⏱️ 만료까지 남은 시간: {rem_min:02d}분 {rem_sec:02d}초</span>
+</div>
+</div>
+<div class="file-info-box">
+<div class="file-icon-box">{safe_icon}</div>
+<div style="flex: 1; overflow: hidden;">
+<div style="font-weight: 600; color: #f8fafc; font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">{safe_filename}</div>
+<div style="color: #94a3b8; font-size: 0.85rem; margin-top: 3px;">{safe_cat} • {safe_size} • {meta["duration"]}분 유효</div>
+</div>
+</div>
+</div>""", unsafe_allow_html=True)
+
                 col_qr, col_info = st.columns([1, 1], gap="medium")
-                
+
                 with col_qr:
-                    st.markdown("""
-                    <div style="text-align: center; margin-bottom: 0.5rem; color: #cbd5e1; font-weight: 500; font-size: 0.9rem;">
-                        📱 모바일 / 발표 PC 카메라 스캔
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.markdown("""<div style="text-align: center; margin-bottom: 0.5rem; color: #cbd5e1; font-weight: 500; font-size: 0.9rem;">📱 모바일 / 발표 PC 카메라 스캔</div>""", unsafe_allow_html=True)
                     st.image(qr_bytes, caption="QR 코드로 빠른 접속", use_container_width=True)
-                    
+
                 with col_info:
-                    st.markdown("""
-                    <div style="padding-top: 0.8rem;">
-                        <div style="font-weight: 600; color: #e2e8f0; font-size: 0.95rem; margin-bottom: 0.5rem;">
-                            🔗 발표 PC 다이렉트 링크
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
+                    st.markdown("""<div style="padding-top: 0.8rem;"><div style="font-weight: 600; color: #e2e8f0; font-size: 0.95rem; margin-bottom: 0.5rem;">🔗 발표 PC 다이렉트 링크</div></div>""", unsafe_allow_html=True)
                     st.code(transfer_url, language="bash")
                     if is_public_url:
                         st.caption("🌐 공개 인터넷 주소가 적용되어 외부 모바일/PC에서도 QR 스캔으로 바로 접속할 수 있습니다.")
                     else:
                         st.warning(
                             "⚠️ 현재 **로컬 전용 주소**입니다. 스마트폰(LTE/5G)이나 외부 네트워크에서는 '인터넷 없음/연결 불가'가 뜰 수 있습니다. "
-                            "외부에서 QR로 받으려면 인터넷에 배포(Streamlit Cloud 등)된 주소로 접속하거나 아래에서 공개 URL을 입력해 주세요."
+                            "외부에서 QR로 받으려면 인터넷에 배포된 주소로 접속하거나 아래에서 공개 URL을 입력해 주세요."
                         )
                         st.caption(f"로컬 PC 테스트 링크: http://localhost:8501/?code={active_code}")
 
                     with st.expander("🌐 QR / 다이렉트 링크 도메인 직접 변경 (선택)", expanded=False):
                         st.text_input(
-                            "공개 배포 URL 입력 (예: https://your-app.streamlit.app)",
+                            "공개 배포 URL 입력 (예: https://jetsendstar.streamlit.app)",
                             key="custom_base_url",
-                            placeholder="https://teamplay-fairy.streamlit.app",
+                            placeholder="https://jetsendstar.streamlit.app",
                             help="입력 후 Enter를 누르면 QR 코드와 다이렉트 링크가 해당 주소로 즉시 재생성됩니다.",
                         )
-                    
+
                     st.markdown("<br>", unsafe_allow_html=True)
                     if st.button("🗑️ 전송 취소 및 즉시 파기", use_container_width=True, key="btn_cancel_destroy"):
                         delete_file_from_db(active_code)
@@ -1384,18 +1305,11 @@ with tab_wrapper:
                     st.rerun()
 
             else:
-                # File Upload UI
-                st.markdown("""
-                <div class="glass-card">
-                    <h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">
-                        📤 보낼 파일 선택
-                    </h3>
-                    <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">
-                        프레젠테이션 PPT, PDF, 압축파일, 이미지 등 어떤 파일이든 드래그하여 놓으세요.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-                
+                st.markdown("""<div class="glass-card">
+<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📤 보낼 파일 선택</h3>
+<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">프레젠테이션 PPT, PDF, 압축파일, 이미지 등 어떤 파일이든 드래그하여 놓으세요.</p>
+</div>""", unsafe_allow_html=True)
+
                 uploaded_file = st.file_uploader(
                     "파일을 드래그하거나 클릭하여 업로드",
                     type=None,
@@ -1403,32 +1317,24 @@ with tab_wrapper:
                     label_visibility="collapsed",
                     key="file_uploader",
                 )
-                
+
                 if uploaded_file is not None:
                     icon, cat_name, _ = get_file_meta_info(uploaded_file.name)
                     safe_uploaded_name = html.escape(uploaded_file.name)
-                    
-                    st.markdown(f"""
-                    <div class="file-info-box" style="margin-bottom: 1.2rem;">
-                        <div class="file-icon-box">{icon}</div>
-                        <div style="flex: 1; overflow: hidden;">
-                            <div style="font-weight: 600; color: #ffffff; font-size: 1.05rem;">
-                                {safe_uploaded_name}
-                            </div>
-                            <div style="color: #94a3b8; font-size: 0.85rem; margin-top: 3px;">
-                                {cat_name} • {format_size(uploaded_file.size)}
-                            </div>
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    # Transmission settings
-                    st.markdown("""
-                    <div style="color: #e2e8f0; font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem;">
-                        ⚙️ 보안 및 유효 시간 설정
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
+                    safe_icon = html.escape(icon)
+                    safe_cat = html.escape(cat_name)
+                    safe_size = html.escape(format_size(uploaded_file.size))
+
+                    st.markdown(f"""<div class="file-info-box" style="margin-bottom: 1.2rem;">
+<div class="file-icon-box">{safe_icon}</div>
+<div style="flex: 1; overflow: hidden;">
+<div style="font-weight: 600; color: #ffffff; font-size: 1.05rem;">{safe_uploaded_name}</div>
+<div style="color: #94a3b8; font-size: 0.85rem; margin-top: 3px;">{safe_cat} • {safe_size}</div>
+</div>
+</div>""", unsafe_allow_html=True)
+
+                    st.markdown("""<div style="color: #e2e8f0; font-size: 0.95rem; font-weight: 600; margin-bottom: 0.5rem;">⚙️ 보안 및 유효 시간 설정</div>""", unsafe_allow_html=True)
+
                     duration_choice = st.radio(
                         "보관 유효 시간",
                         options=[10, 5, 30, 60],
@@ -1436,23 +1342,23 @@ with tab_wrapper:
                             5: "⚡ 5분 (초단기 보안 전송)",
                             10: "⭐ 10분 (발표 시작 전 권장)",
                             30: "⏱️ 30분 (강의 / 세미나용)",
-                            60: "⏳ 1시간 (장시간 회의)"
+                            60: "⏳ 1시간 (장시간 회의)",
                         }[x],
                         index=0,
                         horizontal=True,
                         label_visibility="collapsed",
                         key="duration_choice",
                     )
-                    
+
                     burn_choice = st.checkbox(
                         "🔥 1회 다운로드 즉시 영구 파기 (공공장소 PC 보안 극대화)",
                         value=False,
                         help="수신자가 파일을 1회 다운로드 완료하는 즉시 서버와 DB에서 영구 삭제됩니다.",
                         key="burn_choice",
                     )
-                    
+
                     st.markdown("<br>", unsafe_allow_html=True)
-                    
+
                     if st.button("✦ 우주로 초고속 발사 (코드 & QR 생성)", use_container_width=True, key="btn_launch"):
                         with st.spinner("우주 전송 채널 암호화 및 4자리 코드 생성 중..."):
                             file_bytes = uploaded_file.getvalue()
@@ -1464,16 +1370,16 @@ with tab_wrapper:
                                 filetype=uploaded_file.type or "application/octet-stream",
                                 data_bytes=file_bytes,
                                 duration_minutes=duration_choice,
-                                burn=burn_choice
+                                burn=burn_choice,
                             )
-                            
+
                             st.session_state.sent_code = code
                             st.session_state.sent_file_meta = {
                                 "filename": uploaded_file.name,
                                 "filesize": uploaded_file.size,
                                 "duration": duration_choice,
                                 "expires_at": expires_at,
-                                "burn": burn_choice
+                                "burn": burn_choice,
                             }
                             st.session_state.just_launched = True
                             st.rerun()
@@ -1483,18 +1389,11 @@ with tab_wrapper:
     # ==========================================
     elif st.session_state.current_mode == "📥 파일 받기 (Receive)":
         with st.container(key="receive_panel"):
-            st.markdown("""
-            <div class="glass-card">
-                <h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">
-                    📥 파일 수신 (로그인 없음)
-                </h3>
-                <p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">
-                    전송자가 알려준 <b>4자리 숫자 코드</b>를 입력하여 즉시 안전하게 다운로드하세요.
-                </p>
-            </div>
-            """, unsafe_allow_html=True)
-            
-            # Input field for 4-digit code
+            st.markdown("""<div class="glass-card">
+<h3 style="font-size: 1.3rem; margin-top: 0; margin-bottom: 0.5rem; color: #ffffff;">📥 파일 수신 (로그인 없음)</h3>
+<p style="color: #94a3b8; font-size: 0.9rem; margin-bottom: 1.2rem;">전송자가 알려준 <b>4자리 숫자 코드</b>를 입력하여 즉시 안전하게 다운로드하세요.</p>
+</div>""", unsafe_allow_html=True)
+
             if "receive_code_input" not in st.session_state:
                 st.session_state.receive_code_input = url_code if url_code else ""
 
@@ -1505,58 +1404,52 @@ with tab_wrapper:
                 help="숫자 4자리를 입력하면 엔터 없이 자동으로 조회됩니다",
                 key="receive_code_input",
             )
-            
+
             target_code = code_input.strip()
-            
+
             if target_code and len(target_code) == 4 and target_code.isdigit():
                 file_record = get_file_from_db(target_code)
-                
+
                 if file_record:
                     rem_sec = max(0, int(file_record["expires_at"] - time.time()))
                     rem_m = rem_sec // 60
                     rem_s = rem_sec % 60
-                    
+
                     icon, cat_name, _ = get_file_meta_info(file_record["filename"])
                     safe_recv_filename = html.escape(file_record["filename"])
+                    safe_icon = html.escape(icon)
+                    safe_cat = html.escape(cat_name)
+                    safe_size = html.escape(format_size(file_record["filesize"]))
                     burn_tag = "🔥 1회 다운로드 즉시 파기 파일" if file_record["burn_after_download"] else "⏳ 시간 만료 시 자동 파기"
-                    
-                    st.markdown(f"""
-                    <div class="glass-card" style="border-color: rgba(56, 189, 248, 0.35);">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                            <span class="pill-badge pill-badge-success">✅ 파일 발견</span>
-                            <span class="pill-badge pill-badge-warning">⏱️ {rem_m:02d}분 {rem_s:02d}초 후 만료</span>
-                        </div>
-                        
-                        <div class="file-info-box" style="margin-top: 0.5rem;">
-                            <div class="file-icon-box">{icon}</div>
-                            <div style="flex: 1; overflow: hidden;">
-                                <div style="font-weight: 700; color: #ffffff; font-size: 1.2rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">
-                                    {safe_recv_filename}
-                                </div>
-                                <div style="color: #94a3b8; font-size: 0.9rem; margin-top: 4px;">
-                                    {cat_name} • <b>{format_size(file_record["filesize"])}</b>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <div style="margin-top: 1rem; font-size: 0.85rem; color: #cbd5e1; display: flex; align-items: center; gap: 8px;">
-                            <span>🛡️ {burn_tag}</span>
-                            <span>•</span>
-                            <span>다운로드 횟수: {file_record["downloads_count"]}회</span>
-                        </div>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
-                    # Download Button
+
+                    st.markdown(f"""<div class="glass-card" style="border-color: rgba(56, 189, 248, 0.35);">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+<span class="pill-badge pill-badge-success">✅ 파일 발견</span>
+<span class="pill-badge pill-badge-warning">⏱️ {rem_m:02d}분 {rem_s:02d}초 후 만료</span>
+</div>
+<div class="file-info-box" style="margin-top: 0.5rem;">
+<div class="file-icon-box">{safe_icon}</div>
+<div style="flex: 1; overflow: hidden;">
+<div style="font-weight: 700; color: #ffffff; font-size: 1.2rem; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;">{safe_recv_filename}</div>
+<div style="color: #94a3b8; font-size: 0.9rem; margin-top: 4px;">{safe_cat} • <b>{safe_size}</b></div>
+</div>
+</div>
+<div style="margin-top: 1rem; font-size: 0.85rem; color: #cbd5e1; display: flex; align-items: center; gap: 8px;">
+<span>🛡️ {burn_tag}</span>
+<span>•</span>
+<span>다운로드 횟수: {file_record["downloads_count"]}회</span>
+</div>
+</div>""", unsafe_allow_html=True)
+
                     download_clicked = st.download_button(
                         label=f"⬇️ '{file_record['filename']}' 다운로드 시작",
                         data=file_record["data"],
                         file_name=file_record["filename"],
                         mime=file_record["filetype"],
                         use_container_width=True,
-                        key=f"dl_{target_code}"
+                        key=f"dl_{target_code}",
                     )
-                    
+
                     if download_clicked:
                         record_download_in_db(target_code)
                         if file_record["burn_after_download"]:
@@ -1565,30 +1458,23 @@ with tab_wrapper:
                         else:
                             st.balloons()
                             st.success("🎉 다운로드가 시작되었습니다! 성공적인 프레젠테이션 되세요.")
-                            
+
                 else:
                     safe_target_code = html.escape(target_code)
-                    st.markdown(f"""
-                    <div class="glass-card" style="border-color: rgba(239, 68, 68, 0.4); text-align: center;">
-                        <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌌</div>
-                        <h4 style="color: #f87171; margin-top: 0; font-size: 1.15rem;">파일을 찾을 수 없습니다</h4>
-                        <p style="color: #94a3b8; font-size: 0.9rem; margin: 0.5rem 0 0 0;">
-                            코드 [<b>{safe_target_code}</b>]에 해당하는 파일이 없거나, 유효시간이 만료되어 우주 너머로 안전하게 파기되었습니다.<br>
-                            4자리 코드를 다시 확인해 주세요.
-                        </p>
-                    </div>
-                    """, unsafe_allow_html=True)
-                    
+                    st.markdown(f"""<div class="glass-card" style="border-color: rgba(239, 68, 68, 0.4); text-align: center;">
+<div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌌</div>
+<h4 style="color: #f87171; margin-top: 0; font-size: 1.15rem;">파일을 찾을 수 없습니다</h4>
+<p style="color: #94a3b8; font-size: 0.9rem; margin: 0.5rem 0 0 0;">코드 [<b>{safe_target_code}</b>]에 해당하는 파일이 없거나, 유효시간이 만료되어 우주 너머로 안전하게 파기되었습니다.<br>4자리 코드를 다시 확인해 주세요.</p>
+</div>""", unsafe_allow_html=True)
+
             elif target_code and len(target_code) < 4:
                 st.info("💡 4자리 숫자를 모두 입력하시면 자동으로 파일이 조회됩니다.")
 
 # ==========================================
-# Apple-style Minimal Footer
+# Footer
 # ==========================================
 footer_container = st.container(key="app_footer_container")
 with footer_container:
-    st.markdown("""
-    <div class="jet-send-footer" style="text-align: center; margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #64748b; font-size: 0.8rem; letter-spacing: -0.01em;">
-        Jet Send Star © 2026 • Designed for SANGEUNYU
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown("""<div class="jet-send-footer" style="text-align: center; margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.08); color: #64748b; font-size: 0.8rem; letter-spacing: -0.01em;">
+Jet Send Star © 2026 • Designed by SANG EUN YU
+</div>""", unsafe_allow_html=True)
