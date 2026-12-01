@@ -919,36 +919,6 @@ div.element-container:has(.jet-send-footer) ~ div.element-container:has(.jet-sen
     .st-key-nav_mode div[data-baseweb="button-group"]::after { transition: none; }
 }
 
-
-/* 단일 모드 전환 버튼 — 컴팩트 */
-.jet-mode-one-btn {
-    display: flex !important;
-    justify-content: center !important;
-    margin: 0 auto 1.25rem auto !important;
-}
-.jet-mode-one-btn div[data-testid="stButton"] {
-    width: auto !important;
-}
-.jet-mode-one-btn div[data-testid="stButton"] > button {
-    width: auto !important;
-    min-width: 140px !important;
-    padding: 0.55rem 1.6rem !important;
-    border-radius: 999px !important;
-    font-weight: 700 !important;
-    font-size: 0.95rem !important;
-    letter-spacing: 0.02em !important;
-    background: rgba(15, 23, 42, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.18) !important;
-    color: #e2e8f0 !important;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
-}
-.jet-mode-one-btn div[data-testid="stButton"] > button:hover {
-    border-color: rgba(52, 211, 153, 0.55) !important;
-    color: #ffffff !important;
-    box-shadow: 0 10px 28px rgba(16, 185, 129, 0.35), 0 0 20px rgba(52, 211, 153, 0.2) !important;
-    transform: translateY(-1px) !important;
-}
-
 /* ==========================================
    Black hole 전환 연출 (캔버스는 JS가 그림)
    ========================================== */
@@ -1323,113 +1293,60 @@ body.jet-fx-shake .jet-send-footer {
     transform: translate(-50%, -50%) scale(1);
 }
 [data-testid="stFileUploader"].jet-drop-suck {
-    border-color: rgba(251, 146, 60, 0.45) !important;
-    background: #000 !important;
+    border-color: rgba(56, 189, 248, 0.6) !important;
+    background: rgba(6, 10, 22, 0.95) !important;
     box-shadow:
-        0 28px 70px rgba(0, 0, 0, 0.8),
-        0 0 0 1px rgba(251, 146, 60, 0.25),
-        0 0 60px rgba(99, 102, 241, 0.25),
-        inset 0 0 80px rgba(0, 0, 0, 1) !important;
+        0 24px 60px rgba(0, 0, 0, 0.6),
+        0 0 0 1px rgba(56, 189, 248, 0.25),
+        0 0 50px rgba(56, 189, 248, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
 }
 [data-testid="stFileUploader"].jet-drop-suck section {
-    border-color: transparent !important;
-    /* 터널형 블랙홀: 중심 완전 검정 + 동심원 깊이감 + 강착원반 */
+    border-color: rgba(56, 189, 248, 0.3) !important;
     background:
-        radial-gradient(circle at 50% 50%,
-            #000 0%,
-            #000 4%,
-            #05030a 7%,
-            #0a0614 11%,
-            #120a22 16%,
-            #1a0f30 22%,
-            #241445 30%,
-            #1e1a50 40%,
-            #152040 52%,
-            #0c1528 65%,
-            #060a14 80%,
-            #020308 100%),
-        radial-gradient(circle at 50% 50%,
-            transparent 0%,
-            transparent 8%,
-            rgba(255, 180, 100, 0.35) 9.5%,
-            rgba(255, 120, 40, 0.2) 11%,
-            transparent 14%) !important;
-    box-shadow:
-        inset 0 0 120px rgba(0, 0, 0, 1),
-        inset 0 0 40px rgba(99, 102, 241, 0.2),
-        inset 0 0 8px rgba(255, 160, 80, 0.35);
-    transform: scale(0.94) perspective(700px) rotateX(8deg);
-    animation: jetDropPulse 0.7s ease-in-out infinite alternate;
+        radial-gradient(ellipse 55% 50% at 50% 50%, rgba(0, 0, 0, 0.97) 0%, rgba(2, 6, 18, 0.92) 35%, rgba(8, 14, 32, 0.7) 70%, rgba(15, 23, 42, 0.35) 100%),
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.14) 0%, transparent 42%) !important;
+    box-shadow: inset 0 0 70px rgba(0, 0, 0, 0.85), inset 0 0 24px rgba(56, 189, 248, 0.1);
+    transform: scale(0.97) perspective(1000px) rotateX(3deg);
+    animation: jetDropPulse 0.9s ease-in-out infinite alternate;
 }
 @keyframes jetDropPulse {
-    from { transform: scale(0.94) perspective(700px) rotateX(8deg); filter: brightness(1); }
-    to   { transform: scale(0.90) perspective(700px) rotateX(11deg); filter: brightness(1.12); }
+    from { transform: scale(0.97) perspective(1000px) rotateX(3deg); }
+    to   { transform: scale(0.955) perspective(1000px) rotateX(4deg); }
 }
 [data-testid="stFileUploader"].jet-drop-suck section::before {
-    transform: translateX(-85%) rotateY(-82deg) scaleX(0.55);
-    opacity: 0.2;
-    box-shadow: inset -50px 0 70px rgba(0, 0, 0, 0.95), 12px 0 40px rgba(251, 146, 60, 0.25);
-    transition: transform 0.35s cubic-bezier(0.15, 0.85, 0.25, 1), opacity 0.25s ease;
+    transform: translateX(-42%) rotateY(-62deg) scaleX(0.88);
+    opacity: 0.4;
+    box-shadow: inset -24px 0 48px rgba(0, 0, 0, 0.7), 6px 0 36px rgba(56, 189, 248, 0.2);
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-door-r {
-    transform: translateX(85%) rotateY(82deg) scaleX(0.55);
-    opacity: 0.2;
-    box-shadow: inset 50px 0 70px rgba(0, 0, 0, 0.95), -12px 0 40px rgba(251, 146, 60, 0.25);
-    transition: transform 0.35s cubic-bezier(0.15, 0.85, 0.25, 1), opacity 0.25s ease;
+    transform: translateX(42%) rotateY(62deg) scaleX(0.88);
+    opacity: 0.4;
+    box-shadow: inset 24px 0 48px rgba(0, 0, 0, 0.7), -6px 0 36px rgba(56, 189, 248, 0.2);
 }
 [data-testid="stFileUploader"].jet-drop-suck section::after {
-    color: rgba(255, 220, 180, 0.7);
-    text-shadow: 0 0 24px rgba(251, 146, 60, 0.8), 0 0 48px rgba(99, 102, 241, 0.5);
-    transform: translate(-50%, -50%) scale(0.28) translateZ(-80px);
-    letter-spacing: 0.3em;
-    opacity: 0.4;
+    color: #e0f2fe;
+    text-shadow: 0 0 32px rgba(56, 189, 248, 0.95), 0 0 56px rgba(14, 165, 233, 0.55);
+    transform: translate(-50%, -50%) scale(0.62);
+    letter-spacing: 0.14em;
+    opacity: 0.85;
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-vortex {
     opacity: 1;
-    animation: jetVortexSpin 3.2s linear infinite;
-    background:
-        /* 사건의 지평선 */
-        radial-gradient(circle at 50% 50%, #000 0%, #000 5.5%, transparent 6.2%),
-        /* 강착 원반 (주황/금색) */
-        radial-gradient(circle at 50% 50%,
-            transparent 6%,
-            rgba(255, 200, 120, 0.55) 7%,
-            rgba(255, 140, 50, 0.3) 9%,
-            transparent 13%),
-        /* 터널 링 */
-        repeating-radial-gradient(circle at 50% 50%,
-            transparent 0,
-            transparent 11px,
-            rgba(99, 102, 241, 0.07) 12px,
-            transparent 14px),
-        /* 소용돌이 색 */
-        conic-gradient(from 0deg at 50% 50%,
-            rgba(56, 189, 248, 0),
-            rgba(99, 102, 241, 0.28),
-            rgba(168, 85, 247, 0.22),
-            rgba(251, 146, 60, 0.18),
-            rgba(56, 189, 248, 0),
-            rgba(14, 165, 233, 0.25),
-            rgba(99, 102, 241, 0.2),
-            rgba(56, 189, 248, 0));
+    animation: jetVortexSpin 5.5s linear infinite;
 }
 @keyframes jetVortexSpin {
-    from { filter: hue-rotate(0deg) brightness(1.05); transform: scale(1) rotate(0deg); }
-    to   { filter: hue-rotate(25deg) brightness(1.25); transform: scale(1.12) rotate(360deg); }
+    from { filter: hue-rotate(0deg); transform: scale(1) rotate(0deg); }
+    to   { filter: hue-rotate(30deg); transform: scale(1.08) rotate(360deg); }
 }
 [data-testid="stFileUploader"].jet-drop-suck .jet-drop-particle {
-    animation: jetParticleSuck 0.65s cubic-bezier(0.5, 0, 0.9, 0.2) infinite;
+    animation: jetParticleSuck 1.1s cubic-bezier(0.45, 0, 0.85, 0.35) infinite;
     animation-delay: var(--delay, 0s);
-    width: 2px;
-    height: 14px;
-    border-radius: 2px;
-    background: linear-gradient(to bottom, #fff, rgba(251, 146, 60, 0.8), transparent);
-    box-shadow: 0 0 8px 2px rgba(255, 180, 100, 0.7);
 }
 @keyframes jetParticleSuck {
-    0%   { opacity: 0; transform: translate(-50%, -50%) scaleY(1.6); left: var(--x); top: var(--y); }
-    10%  { opacity: 1; }
-    100% { opacity: 0; transform: translate(-50%, -50%) scaleY(0.15) scaleX(0.3); left: 50%; top: 50%; }
+    0%   { opacity: 0; transform: translate(-50%, -50%) scale(1.4); left: var(--x); top: var(--y); }
+    12%  { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.08); left: 50%; top: 50%; }
 }
 [data-testid="stFileUploader"] button,
 [data-testid="stFileUploader"] [data-testid="stBaseButton-secondary"],
@@ -1557,22 +1474,27 @@ st.markdown("""<div class="apple-header">
 </div>""", unsafe_allow_html=True)
 
 # ==========================================
-# Mode Selection — single toggle button
-# (Send 화면이면 Receive 표시, Receive 화면이면 Send 표시)
+# Mode Selection (Segmented Control)
 # ==========================================
-_next_mode = "Receive" if st.session_state.current_mode == "Send" else "Send"
-_next_label = "Receive" if st.session_state.current_mode == "Send" else "Send"
+def handle_mode_change():
+    picked = st.session_state.get("nav_mode")
+    if picked in mode_options:
+        st.session_state.current_mode = picked
+    else:
+        st.session_state.nav_mode = st.session_state.current_mode
 
-st.markdown('<div class="jet-mode-one-btn">', unsafe_allow_html=True)
-if st.button(_next_label, key="btn_mode_toggle", use_container_width=False):
-    st.session_state.current_mode = _next_mode
-    st.session_state.nav_mode = _next_mode
-    st.rerun()
-st.markdown("</div>", unsafe_allow_html=True)
+st.segmented_control(
+    "전송 모드 선택",
+    mode_options,
+    selection_mode="single",
+    key="nav_mode",
+    on_change=handle_mode_change,
+    label_visibility="collapsed",
+)
 
 JET_FX_ENGINE = r"""function(window){
 "use strict";
-var VER = "v7";
+var VER = "v5";
 if (window.__jetFxVer === VER) { return; }
 window.__jetFxVer = VER;
 try { if (window.__jetSendGlobalObserver) { window.__jetSendGlobalObserver.disconnect(); } } catch (e) {}
@@ -2279,7 +2201,7 @@ function bindDropZone() {
         var vortex = document.createElement("div");
         vortex.className = "jet-drop-vortex";
         vortex.setAttribute("aria-hidden", "true");
-        for (var p = 0; p < 18; p++) {
+        for (var p = 0; p < 10; p++) {
           var star = document.createElement("span");
           star.className = "jet-drop-particle";
           star.style.setProperty("--delay", (p * 0.1) + "s");
@@ -2297,7 +2219,7 @@ function bindDropZone() {
         if (el._jetDropTimer) clearTimeout(el._jetDropTimer);
         el._jetDropTimer = setTimeout(function () {
           el.classList.add("jet-drop-suck");
-        }, 500);
+        }, 2000);
       });
       el.addEventListener("mouseleave", function () {
         if (el._jetDropTimer) { clearTimeout(el._jetDropTimer); el._jetDropTimer = null; }
@@ -2339,7 +2261,7 @@ onDomUpdate();
 
 _FX_BOOT = """<script>
 (function () {
-  var p = window.parent, d = p.document, VER = "v7";
+  var p = window.parent, d = p.document, VER = "v5";
   var ENGINE = __ENGINE__;
   if (p.__jetFxVer === VER) { if (p.__jetFx && p.__jetFx.kick) { p.__jetFx.kick(); } return; }
   try {
